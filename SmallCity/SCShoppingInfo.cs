@@ -7,15 +7,23 @@ namespace BitulaMod.SmallCity {
     public struct SCShoppingInfo : ISCInfo<SCShoppingInfo> {
         [ReadOnly]
         private ComponentLookup<CmpShoppingStart> m_ShoppingStarts;
-
         [ReadOnly]
         private ComponentLookup<ResourceBuyer> m_ResourceBuyers;
+        [ReadOnly]
+        private ComponentLookup<CmpShoppingAttempts> m_ShoppingAttempts;
 
         public SCShoppingInfo Create(ref SystemState state) {
             return new SCShoppingInfo {
                 m_ShoppingStarts = state.GetComponentLookup<CmpShoppingStart>(true),
                 m_ResourceBuyers = state.GetComponentLookup<ResourceBuyer>(true),
+                m_ShoppingAttempts = state.GetComponentLookup<CmpShoppingAttempts>(true),
             };
+        }
+
+        public void Update(ref SystemState state) {
+            m_ShoppingStarts.Update(ref state);
+            m_ResourceBuyers.Update(ref state);
+            m_ShoppingAttempts.Update(ref state);
         }
 
         public bool HasShoppingInterval(Entity citizen) {
@@ -46,9 +54,9 @@ namespace BitulaMod.SmallCity {
                    currentFrame < endFrame;
         }
 
-        public void Update(ref SystemState state) {
-            m_ShoppingStarts.Update(ref state);
-            m_ResourceBuyers.Update(ref state);
+        public bool IsAttemptActive(Entity citizen) {
+            return m_ShoppingAttempts.HasComponent(citizen) &&
+                   m_ShoppingAttempts[citizen].m_Active;
         }
     }
 }

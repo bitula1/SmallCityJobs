@@ -135,8 +135,10 @@ namespace BitulaMod.SmallCity {
             return !m_TravelInfo.Get().HasPurpose(citizen)
                 && !m_TravelInfo.Get().HasMeeting(citizen)
                 && !m_LeisureInfo.Get().HasLeisure(citizen)
+                && !m_LeisureInfo.Get().IsAttemptActive(citizen)
                 && !m_LeisureInfo.Get().IsWithinLeisureTime(citizen, frame)
                 && !m_ShoppingInfo.Get().HasResourceBuyer(citizen)
+                && !m_ShoppingInfo.Get().IsAttemptActive(citizen)
                 && !m_ShoppingInfo.Get().IsWithinShoppingTime(citizen, frame);
         }
 

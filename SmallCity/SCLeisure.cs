@@ -16,11 +16,14 @@ namespace BitulaMod.SmallCity {
         private int m_LeisureIntervalMax;
         private int m_SpendingLeisureMin;
         private int m_SpendingLeisureMax;
+        private int m_LeisureMaxFailedAttempts;
         private SCInfo<SCHouseholdInfo> m_Household;
+        private SCInfo<SCLeisureInfo> m_LeisureInfo;
         private SCCommon m_Common;
         private ComponentLookup<CmpDesiredLeisureType> m_DesiredLeisureTypes;
-        public ComponentLookup<CmpDesiredProviderFound> m_DesiredProviderFound;
-        public ComponentLookup<CmpAvailableProviderFound> m_AvailableProviderFound;
+        private ComponentLookup<CmpDesiredProviderFound> m_DesiredProviderFound;
+        private ComponentLookup<CmpAvailableProviderFound> m_AvailableProviderFound;
+        private ComponentLookup<CmpLeisureAttempts> m_LeisureAttempts;
         private ComponentLookup<CmpLeisureStart> m_LeisureStarts;
 
         public SCCommon Common {
@@ -40,12 +43,15 @@ namespace BitulaMod.SmallCity {
                 m_LeisureIntervalMax = Mod.Settings.LeisureIntervalMax,
                 m_SpendingLeisureMin = Mod.Settings.SpendingLeisureMin,
                 m_SpendingLeisureMax = Mod.Settings.SpendingLeisureMax,
+                m_LeisureMaxFailedAttempts = Mod.Settings.LeisureMaxFailedAttempts,
 
                 m_DesiredLeisureTypes = state.GetComponentLookup<CmpDesiredLeisureType>(true),
                 m_DesiredProviderFound = state.GetComponentLookup<CmpDesiredProviderFound>(true),
                 m_AvailableProviderFound = state.GetComponentLookup<CmpAvailableProviderFound>(true),
                 m_LeisureStarts = state.GetComponentLookup<CmpLeisureStart>(true),
-                m_Household = SCInfo<SCHouseholdInfo>.Create(ref state)
+                m_LeisureAttempts = state.GetComponentLookup<CmpLeisureAttempts>(true),
+                m_Household = SCInfo<SCHouseholdInfo>.Create(ref state),
+                m_LeisureInfo = SCInfo<SCLeisureInfo>.Create(ref state)
             };
         }
 
@@ -95,8 +101,17 @@ namespace BitulaMod.SmallCity {
             return (byte)(1 + math.clamp((chance - m_NormalLeisureMin) * 5 / (m_NormalLeisureMax - m_NormalLeisureMin + 1), 0, 4));
         }
 
+        public bool UsesNormalLeisure(Entity citizen) {
+            return m_NormalLeisure && IsSmallCityBehaviour(citizen);
+        }
+
         public bool DoLeisure(Entity citizen, uint simulationFrame) {
-            if (!m_Common.IsSmallCityBehaviour(citizen) || !m_NormalLeisure || !m_Common.IsIdle(citizen))
+            if (!UsesNormalLeisure(citizen))
+                return true;
+
+            bool attemptActive = m_LeisureInfo.Get().IsAttemptActive(citizen);
+
+            if ((!attemptActive && !m_Common.IsIdle(citizen)) || EndOfAttempts(citizen))
                 return false;
 
             Citizen citizenData = m_Common.GetCitizenData(citizen);
@@ -105,8 +120,9 @@ namespace BitulaMod.SmallCity {
             int roll = Unity.Mathematics.Random.CreateFromIndex(
                 (uint)citizenData.m_PseudoRandom + 20000u + period
             ).NextInt(100);
-            bool result = roll < chance;
+            bool result = attemptActive || roll < chance;
             if (result) {
+                SetAttemptActive(citizen, true);
                 m_Common.SetEventToWatch(CustomEventType.NoCityIndoors);
                 m_Common.SetEventToWatch(CustomEventType.NoEntertainment);
                 m_Common.SetEventToWatch(CustomEventType.NoCityPark);
@@ -125,16 +141,16 @@ namespace BitulaMod.SmallCity {
             return result;
         }
 
-        public void PrintLeisureIssue(Entity citizen, LeisureType desired) {
+        public bool PrintLeisureIssue(Entity citizen, LeisureType desired) {
             if (desired == LeisureType.Count)
-                return;
-
+                return false;
+            m_Common.SetHint(EventHint.CanRepeat);
             if (GetDesiredProviderFound(citizen)) {
                 if (!GetAvailableProviderFound(citizen))
                     m_Common.Send(citizen, CustomEventType.ServiceFull);
                 else
                     m_Common.Send(citizen, CustomEventType.LeisureNoPath);
-                return;
+                return true;
             }
 
             switch (desired) {
@@ -167,6 +183,7 @@ namespace BitulaMod.SmallCity {
                     m_Common.Send(citizen, CustomEventType.NoLeisureProvider);
                     break;
             }
+            return true;
         }
 
         public void SetDesiredLeisureType(Entity citizen, LeisureType type, byte desire) {
@@ -201,8 +218,26 @@ namespace BitulaMod.SmallCity {
                     m_Common.SetCmp(citizen, component);
                 else
                     m_Common.AddCmp(citizen, component);
+                SetAttemptActive(citizen, false);
             }
             m_Common.Send(citizen, CustomEventType.FoundLeisureAt, destination);
+        }
+
+        public void SetAttemptActive(Entity citizen, bool active) {
+            if (m_LeisureAttempts.TryGetComponent(citizen, out var attempts)) {
+                attempts.m_Active = active;
+                m_Common.AddCmp(citizen, attempts);
+                return;
+            }
+
+            if (!active)
+                return;
+
+            m_Common.AddCmp(citizen, new CmpLeisureAttempts {
+                m_Day = m_Common.GetSimulationFrame() / 262144u,
+                m_TryCount = 0,
+                m_Active = true
+            });
         }
 
         public uint GetLeisureStartFrame(Entity citizen) {
@@ -335,8 +370,61 @@ namespace BitulaMod.SmallCity {
 
             int maxSpend = (int)(leisureStart.m_StartMoney * percent);
             int spent = leisureStart.m_StartMoney - currentMoney;
-
             return spent >= maxSpend;
+        }
+
+        public void SetLeisureAttempts(Entity citizen) {
+            if (!m_Common.IsSmallCityBehaviour(citizen) || !m_NormalLeisure)
+                return;
+
+            uint day = m_Common.GetSimulationFrame() / 262144u;
+
+            CmpLeisureAttempts attempts = m_LeisureAttempts.HasComponent(citizen)
+                ? m_LeisureAttempts[citizen]
+                : default;
+
+            if (attempts.m_Day != day) {
+                attempts.m_Day = day;
+                attempts.m_TryCount = 0;
+            }
+
+            if (attempts.m_TryCount < m_LeisureMaxFailedAttempts) {
+                attempts.m_TryCount++;
+
+                if (attempts.m_TryCount == m_LeisureMaxFailedAttempts) {
+                    attempts.m_Active = false;
+                    PrintOutOfAttempts(citizen);
+                }
+            }
+
+            m_Common.AddCmp(citizen, attempts);
+        }
+
+        public void ResetAttempts(Entity citizen) {
+            if (!m_Common.IsSmallCityBehaviour(citizen) || !m_NormalLeisure)
+                return;
+
+            m_Common.AddCmp(citizen, new CmpLeisureAttempts {
+                m_Day = m_Common.GetSimulationFrame() / 262144u,
+                m_TryCount = 0
+            });
+        }
+
+        public bool EndOfAttempts(Entity citizen) {
+            if (!m_NormalLeisure || !m_Common.IsSmallCityBehaviour(citizen))
+                return false;
+
+            uint day = m_Common.GetSimulationFrame() / 262144u;
+
+            return m_LeisureAttempts.TryGetComponent(citizen, out CmpLeisureAttempts attempts)
+                && attempts.m_Day == day
+                && attempts.m_TryCount >= m_LeisureMaxFailedAttempts;
+        }
+
+        public void PrintOutOfAttempts(Entity citizen) {
+            m_Common.SetHint(EventHint.SendThenWatchEvent);
+            m_Common.SetEventToWatch(CustomEventType.DoLeisure);
+            m_Common.Send(citizen, CustomEventType.LeisureTryEnd);
         }
 
         public void Update(ref SystemState state) {

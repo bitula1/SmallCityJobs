@@ -58,6 +58,7 @@ namespace BitulaMod
             var localizationManager = GameManager.instance.localizationManager;
             localizationManager.AddSource("en-US", m_Locale);
             localizationManager.AddSource("en-US", m_LocaleShopping);
+            localizationManager.AddSource("en-US", m_LocaleLeisure);
 
             updateSystem.UpdateAt<WorkShiftUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<SmallCityJobsUISystem>(SystemUpdatePhase.UIUpdate);

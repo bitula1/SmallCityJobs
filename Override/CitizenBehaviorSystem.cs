@@ -248,7 +248,7 @@ namespace BitulaMod.Override {
             citizenAITickJob.m_SmallCityLeisure = SmallCity<SCLeisure>.Create(ref base.CheckedStateRef, citizenAITickJob.m_CommandBuffer);
             citizenAITickJob.m_SmallCityShopping = SmallCity<SCShopping>.Create(ref base.CheckedStateRef, citizenAITickJob.m_CommandBuffer);
             CitizenBehaviorSystem.CitizenAITickJob citizenAITickJob2 = citizenAITickJob;
-			JobHandle jobHandle2 = citizenAITickJob2.ScheduleParallel(this.m_CitizenQuery, JobHandle.CombineDependencies(this.m_CarReserveWriters, JobHandle.CombineDependencies(base.Dependency, jobHandle)));
+			JobHandle jobHandle2 = citizenAITickJob2.ScheduleParallelByRef(this.m_CitizenQuery, JobHandle.CombineDependencies(this.m_CarReserveWriters, JobHandle.CombineDependencies(base.Dependency, jobHandle)));
             SmallCity<SCLeisure>.AddProducer(ref base.CheckedStateRef, jobHandle2);
             citizenAITickJob2.m_OutsideConnectionEntities.Dispose(jobHandle2);
 			this.m_EndFrameBarrier.AddJobHandleForProducer(jobHandle2);
@@ -696,9 +696,8 @@ namespace BitulaMod.Override {
 			// Token: 0x0600689E RID: 26782 RVA: 0x0037EF5C File Offset: 0x0037D15C
 			private bool DoLeisure(int chunkIndex, int citizenIndex, Entity citizenEntity, Entity householdEntity, Entity currentBuilding, Entity homeEntity, bool isTourist, ref Citizen citizenData, int population, ref Unity.Mathematics.Random random, ref EconomyParameterData economyParameters, bool isWorker, Worker worker, bool isStudent, Game.Citizens.Student student, ref NativeArray<LeisureSeekerCooldown> leisureSeekerCooldown)
 			{
-                bool scjLeisure = m_SmallCityLeisure.Get().DoLeisure(citizenEntity, this.m_SimulationFrame);
-				bool useSCJ = m_SmallCityLeisure.Get().IsSmallCityBehaviour(citizenEntity);
-                if (useSCJ && !scjLeisure) {
+                bool useSCJ = m_SmallCityLeisure.Get().UsesNormalLeisure(citizenEntity);
+                if (useSCJ && !m_SmallCityLeisure.Get().DoLeisure(citizenEntity, this.m_SimulationFrame)) {
                     return false;
                 }
                 LeisureSeekerCooldown debugCooldown;

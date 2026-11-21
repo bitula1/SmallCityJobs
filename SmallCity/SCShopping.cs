@@ -20,6 +20,7 @@ namespace BitulaMod.SmallCity {
         private SCInfo<SCTravelInfo> m_Travel;
         private SCInfo<SCResourceInfo> m_Resource;
         private SCInfo<SCHouseholdInfo> m_Household;
+        private SCInfo<SCShoppingInfo> m_ShoppingInfo;
 
         [ReadOnly]
         public ComponentLookup<CmpShopFound> m_ShopFound;
@@ -42,6 +43,7 @@ namespace BitulaMod.SmallCity {
                 m_Travel = SCInfo<SCTravelInfo>.Create(ref state),
                 m_Resource = SCInfo<SCResourceInfo>.Create(ref state),
                 m_Household = SCInfo<SCHouseholdInfo>.Create(ref state),
+                m_ShoppingInfo = SCInfo<SCShoppingInfo>.Create(ref state),
                 m_ShoppingStarts = state.GetComponentLookup<CmpShoppingStart>(true),
                 m_ShoppingAttempts = state.GetComponentLookup<CmpShoppingAttempts>(true),
                 m_ShopFound = state.GetComponentLookup<CmpShopFound>(true),
@@ -105,7 +107,7 @@ namespace BitulaMod.SmallCity {
         }
 
         public bool CanShop(Entity citizen, Resource resource) {
-            if (m_NormalShopping && !m_Common.IsIdle(citizen))
+            if (m_NormalShopping && !m_ShoppingInfo.Get().IsAttemptActive(citizen) && !m_Common.IsIdle(citizen))
                 return false;
 
             if (EndOfAttempts(citizen))
@@ -127,12 +129,31 @@ namespace BitulaMod.SmallCity {
 
                 return false;
             }
-            
+
+            SetAttemptActive(citizen, true);
+
             m_Common.AddParameter(EconomyUtils.GetNameFixed(resource));
             m_Common.SetWatchHint(EventHint.WatchEvent);
             m_Common.Send(citizen, CustomEventType.StartShopResource);
             
             return true;
+        }
+
+        public void SetAttemptActive(Entity citizen, bool active) {
+            if (m_ShoppingAttempts.TryGetComponent(citizen, out var attempts)) {
+                attempts.m_Active = active;
+                m_Common.AddCmp(citizen, attempts);
+                return;
+            }
+
+            if (!active)
+                return;
+
+            m_Common.AddCmp(citizen, new CmpShoppingAttempts {
+                m_Day = m_Common.GetSimulationFrame() / 262144u,
+                m_TryCount = 0,
+                m_Active = true
+            });
         }
 
         public bool IsValidPayer(Entity citizen, Entity payer, out byte saleFlags) {
@@ -170,6 +191,7 @@ namespace BitulaMod.SmallCity {
                     m_Common.SetCmp(citizen, component);
                 else
                     m_Common.AddCmp(citizen, component);
+                SetAttemptActive(citizen, false);
             }
 
             Entity destination = m_Building.Get().GetBuilding(seller);
@@ -200,8 +222,10 @@ namespace BitulaMod.SmallCity {
             if (attempts.m_TryCount < m_ShoppingMaxFailedAttempts) {
                 attempts.m_TryCount++;
 
-                if (attempts.m_TryCount == m_ShoppingMaxFailedAttempts)
+                if (attempts.m_TryCount == m_ShoppingMaxFailedAttempts) {
+                    attempts.m_Active = false;
                     PrintOutOfAttempts(citizen);
+                }
             }
 
             m_Common.AddCmp(citizen, attempts);
@@ -261,8 +285,13 @@ namespace BitulaMod.SmallCity {
             CmpShoppingAttempts attempts = m_ShoppingAttempts[citizen];
             uint day = m_Common.GetSimulationFrame() / 262144u;
 
-            return attempts.m_Day == day &&
-                   attempts.m_TryCount >= m_ShoppingMaxFailedAttempts;
+            bool ended = attempts.m_Day == day &&
+             attempts.m_TryCount >= m_ShoppingMaxFailedAttempts;
+
+            if (ended)
+                SetAttemptActive(citizen, false);
+
+            return ended;
         }
 
 

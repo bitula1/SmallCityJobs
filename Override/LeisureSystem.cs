@@ -419,7 +419,6 @@ namespace BitulaMod.Override {
             // Token: 0x06006860 RID: 26720 RVA: 0x0038CE74 File Offset: 0x0038B074
             private void SpendLeisure(int index, Entity entity, ref Citizen citizen, ref Leisure leisure, Entity providerEntity, LeisureProviderData provider)
 			{
-				//m_SmallCityJobs.init(entity, SmallCityJobsPhase.SpendLeisure);
 				bool flag = this.m_BuildingData.HasComponent(providerEntity) && BuildingUtils.CheckOption(this.m_BuildingData[providerEntity], BuildingOption.Inactive);
 				if (this.m_ServiceAvailables.HasComponent(providerEntity) && this.m_ServiceAvailables[providerEntity].m_ServiceAvailable <= 0)
 				{
@@ -443,7 +442,8 @@ namespace BitulaMod.Override {
 						m_Provider = providerEntity,
 						m_Efficiency = provider.m_Efficiency
 					});
-				}
+                    m_SmallCityLeisure.Get().ResetAttempts(entity);
+                }
 				bool useSCJ = m_SmallCityLeisure.Get().IsSmallCityBehaviour(entity);
 				bool removeVanilla = (float)citizen.m_LeisureCounter > 255f - (float)provider.m_Efficiency / LeisureSystem.kUpdateInterval || this.m_SimulationFrame >= leisure.m_LastPossibleFrame;
 				bool removeSCJ = m_SmallCityLeisure.Get().IsEndOfLeisure(entity);
@@ -561,9 +561,11 @@ namespace BitulaMod.Override {
 							else if (!this.m_Targets.HasComponent(entity))
 							{
                                 LeisureType desired = m_SmallCityLeisure.Get().GetDesiredLeisureType(entity);
+                                if (m_SmallCityLeisure.Get().PrintLeisureIssue(entity, desired)) {
+                                    m_SmallCityLeisure.Get().SetLeisureAttempts(entity);
+                                }
                                 //m_SmallCityJobs.AddParameter($"Leisure type={(int)desired}");
-                                //m_SmallCityJobs.Send(entity, CustomEventType.DebugMessage);								
-                                m_SmallCityLeisure.Get().PrintLeisureIssue(entity, desired);
+                                //m_SmallCityJobs.Send(entity, CustomEventType.DebugMessage);                                
                                 if (this.m_Purposes.HasComponent(entity) && (this.m_Purposes[entity].m_Purpose == Purpose.Leisure || this.m_Purposes[entity].m_Purpose == Purpose.Traveling))
 								{
 									this.m_CommandBuffer.RemoveComponent<TravelPurpose>(unfilteredChunkIndex, entity);

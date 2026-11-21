@@ -144,7 +144,7 @@ namespace BitulaMod.Systems
                 return;
             }
 
-            if (cevent.m_EventType != CustomEventType.DebugMessage) {
+            if (cevent.m_EventType != CustomEventType.DebugMessage && !message.HasHint(EventHint.CanRepeat)) {
                 string eventKey = message.GetEventText();
                 string lastEventKey = message.GetLastEventText();
 

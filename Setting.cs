@@ -113,10 +113,14 @@ namespace BitulaMod
         public int ShoppingIntervalMax { get; set; } = 60;
 
         [SettingsUISection("Shopping", "Shopping")]
-        [SettingsUIDropdown(typeof(Setting), nameof(GetShoppingMaxAttemptsItems))]
+        [SettingsUIDropdown(typeof(Setting), nameof(GetMaxFailedAttemptsItems))]
         public int ShoppingMaxFailedAttempts { get; set; } = 3;
 
-        public DropdownItem<int>[] GetShoppingMaxAttemptsItems() {
+        [SettingsUISection("LeisureSeeking", "LeisureSeeking")]
+        [SettingsUIDropdown(typeof(Setting), nameof(GetMaxFailedAttemptsItems))]
+        public int LeisureMaxFailedAttempts { get; set; } = 3;
+
+        public DropdownItem<int>[] GetMaxFailedAttemptsItems() {
             int[] values = { 1, 2, 3, 4, 5, 7, 10, 20, 40 };
             DropdownItem<int>[] items = new DropdownItem<int>[values.Length];
 
@@ -161,6 +165,7 @@ namespace BitulaMod
             ShoppingIntervalMin = 30;
             ShoppingIntervalMax = 60;
             ShoppingMaxFailedAttempts = 3;
+            LeisureMaxFailedAttempts = 3;
         }
     }
 }

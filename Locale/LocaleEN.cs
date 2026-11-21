@@ -91,6 +91,9 @@ namespace BitulaMod.Locale {
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.CloserJobEmployed)), "Employed switch to closer job" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.CloserJobEmployed)), "Allows employed citizens to switch to a suitable job that is closer to home than their current job." },
 
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.LeisureMaxFailedAttempts)), "Leisure attempts" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.LeisureMaxFailedAttempts)), "Maximum consecutive failed leisure searches per citizen per simulation day when Normal Leisure is enabled." },
+
                 { "BitulaMod.LIFEPATH_DebugMessage:0", "DEBUG: {LINK_NAME_1}" },
                 { "BitulaMod.LIFEPATH_LINK_DebugMessage", "{0}" },
 

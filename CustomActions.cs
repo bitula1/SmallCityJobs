@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace BitulaMod
+﻿namespace BitulaMod
 {
     public enum CustomEventType {
         None = 0,
@@ -47,6 +41,7 @@ namespace BitulaMod
         ResourceBought = 136,
         NoShoppingNeed = 137,
         ShoppingTryEnd = 138,
+        LeisureTryEnd = 139,
         DebugMessage = 200,
     }
 }

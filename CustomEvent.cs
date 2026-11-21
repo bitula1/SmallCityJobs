@@ -13,7 +13,8 @@ namespace BitulaMod {
         CounterWatchEvent = 2,
         IgnoreParameters = 4,
         DirectPreviousMessage = 8,
-        SendThenWatchEvent = 16
+        SendThenWatchEvent = 16,
+        CanRepeat = 32
     }
     public struct CustomEvent {
         public Entity m_Citizen;
