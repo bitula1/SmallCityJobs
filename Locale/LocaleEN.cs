@@ -51,48 +51,37 @@ namespace BitulaMod.Locale {
             var dictionary = new Dictionary<string, string> {
                 { m_Setting.GetSettingsLocaleID(), "Village Life" },
                 { m_Setting.GetOptionTabLocaleID("General"), "General" },
-                { m_Setting.GetOptionTabLocaleID("JobSeeking"), "Job Seeking" },
                 { m_Setting.GetOptionGroupLocaleID("General"), "General" },
+                { m_Setting.GetOptionTabLocaleID("JobSeeking"), "Job Seeking" },
                 { m_Setting.GetOptionGroupLocaleID("JobSeeking"), "Job Seeking" },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.JobSeekerMilestoneText)), "Population milestone" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.JobSeekerMilestoneText)), "Population at which the chance of applying Village Life behaviour starts to decrease." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.JobSeekerFailureIncrement)), "Behaviour reduction increment" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.JobSeekerFailureIncrement)), "Percentage points by which the chance of applying Village Life behaviour decreases at each population milestone." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.VillageProgression)), "Village progression" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.VillageProgression)), "Enables Village Life's custom milestone progression, including additional milestones and adjusted unlock requirements. Requires restarting the game to take effect." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.FullTrafficSimulation)), "Full Traffic Simulation" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.FullTrafficSimulation)), "Disables population-based traffic reduction, allowing more citizen trips to be simulated physically. May significantly increase traffic and reduce performance in larger cities." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.ProgressiveTrafficSimulation)), "Progressive Traffic Simulation" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.ProgressiveTrafficSimulation)), "Gradually reintroduces the game's traffic reduction as the city grows. Small cities begin with no traffic reduction, allowing all simulated traffic to appear normally. At each configured population milestone, an additional percentage of the vanilla traffic reduction is restored according to the Job Seeker Failure Increment setting, until the original vanilla value is reached. Unlike Full Traffic Simulation, which keeps traffic reduction completely disabled regardless of population, this option progressively returns traffic simulation toward vanilla behavior as the city becomes larger." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.PrioritizeAdultEmployment)), "Prioritize adult employment" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.PrioritizeAdultEmployment)), "Prioritizes employment over further education for adults in small cities. This effect gradually decreases as the population grows and eventually returns to the original education behavior." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AcceptLowerJobs)), "Accept lower jobs" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.AcceptLowerJobs)), "Allows citizens to accept jobs below their education level more readily in smaller cities." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.AcceptJobSwitch)), "Accept job switch" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.AcceptJobSwitch)), "Allow employed citizens to switch to better jobs more readily in small cities. The effect is based on the Job Seeker Milestone and gradually returns to vanilla behavior as the city grows, while preventing excessive job hopping between positions of the same level." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.ReducedDaysOff)), "Less Days Off" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.ReducedDaysOff)), "Reduces worker days off in small cities, gradually returning to vanilla behavior as the population grows." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.WorkplacePromotion)), "Workplace Promotion" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.WorkplacePromotion)), "Allow workers to be promoted to a higher-level position at their current workplace when a suitable position is available." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.CloserJobUnemployed)), "Unemployed seek closest job" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.CloserJobUnemployed)), "Allows unemployed citizens to choose the closest suitable available job." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.CloserJobEmployed)), "Employed switch to closer job" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.CloserJobEmployed)), "Allows employed citizens to switch to a suitable job that is closer to home than their current job." },
-
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.LeisureMaxFailedAttempts)), "Leisure attempts" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.LeisureMaxFailedAttempts)), "Maximum consecutive failed leisure searches per citizen per simulation day when Normal Leisure is enabled." },
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.WealthBuildingLeveling)), "Wealth-Based Building Leveling" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.WealthBuildingLeveling)), "Residential buildings level up more slowly when their households are less wealthy. Poor and wretched households cannot improve building condition." },
 
                 { "BitulaMod.LIFEPATH_DebugMessage:0", "DEBUG: {LINK_NAME_1}" },
                 { "BitulaMod.LIFEPATH_LINK_DebugMessage", "{0}" },

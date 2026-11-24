@@ -1,6 +1,7 @@
 import { ModRegistrar } from "cs2/modding";
 import { WorkShiftSection } from "mods/work-shift-section";
 import { ResidentsSection } from "mods/resident-section";
+import { CompanySection } from "mods/company-section/CompanySection";
 import { useEffect, useState } from "react";
 import { WorkersTab, WorkersPanel } from "mods/workers-tab/WorkersTab";
 import { CustomersTab, CustomersPanel } from "mods/customers-tab/CustomersTab";
@@ -174,6 +175,15 @@ const register: ModRegistrar = (moduleRegistry) => {
         } catch (error) {
             console.error(
                 "BitulaMod: ResidentsSection failed:",
+                error
+            );
+        }
+
+        try {
+            CompanySection(componentList);
+        } catch (error) {
+            console.error(
+                "BitulaMod: CompanySection failed:",
                 error
             );
         }

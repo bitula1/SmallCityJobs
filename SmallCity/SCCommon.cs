@@ -45,12 +45,13 @@ namespace BitulaMod.SmallCity {
         private EventHint m_WatchHint;
         private EventHint m_Hint;
         public EntityCommandBuffer m_ECB;
-        public const uint kFramesPerDay = 262144u;
+        public const uint m_kFramesPerDay = 262144u;
         private int m_CommandBufferIndex;
         private bool m_HasCommandBufferIndex;
         private SCInfo<SCShoppingInfo> m_ShoppingInfo;
         private SCInfo<SCLeisureInfo> m_LeisureInfo;
         private SCInfo<SCTravelInfo> m_TravelInfo;
+        private EntityQuery m_TimeDataQuery;
 
 
         public EntityCommandBuffer.ParallelWriter CommandBuffer => m_CommandBuffer;
@@ -89,7 +90,8 @@ namespace BitulaMod.SmallCity {
                 m_NormalizedTime = state.World.GetOrCreateSystemManaged<TimeSystem>().normalizedTime,
                 m_ShoppingInfo = SCInfo<SCShoppingInfo>.Create(ref state),
                 m_LeisureInfo = SCInfo<SCLeisureInfo>.Create(ref state),
-                m_TravelInfo = SCInfo<SCTravelInfo>.Create(ref state)
+                m_TravelInfo = SCInfo<SCTravelInfo>.Create(ref state),
+                m_TimeDataQuery = state.GetEntityQuery(ComponentType.ReadOnly<TimeData>())
             };
         }
 
@@ -126,6 +128,15 @@ namespace BitulaMod.SmallCity {
 
         public bool HasSmallCityBehaviour(Entity citizen) {
             return citizen != Entity.Null && m_SmallCitySearch.HasComponent(citizen);
+        }
+
+        public uint GetDay() {
+            return GetDay(GetSimulationFrame());
+        }
+
+        public uint GetDay(uint frame) {
+            TimeData data = TimeData.GetSingleton(m_TimeDataQuery);
+            return (uint)TimeSystem.GetDay(frame, data);
         }
 
         public bool IsIdle(Entity citizen) {
@@ -212,7 +223,7 @@ namespace BitulaMod.SmallCity {
                 timeLeft = math.min(timeLeft, GetTimeLeftUntilInterval(timeToStudy));
             }
 
-            return m_SimulationFrame + (uint)(timeLeft * kFramesPerDay);
+            return m_SimulationFrame + (uint)(timeLeft * m_kFramesPerDay);
         }
 
         private float GetTimeLeftUntilInterval(float2 interval) {

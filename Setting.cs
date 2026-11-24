@@ -137,6 +137,9 @@ namespace BitulaMod
         [SettingsUISection("General", "General")]
         public bool VillageProgression { get; set; } = true;
 
+        [SettingsUISection("Main", "General")]
+        public bool WealthBuildingLeveling { get; set; } = true;
+
         public override void SetDefaults()
         {
             JobSeekerMilestoneText = "500";
@@ -152,6 +155,7 @@ namespace BitulaMod
             CloserJobUnemployed = true;
             PhysicalVirtualShopping = true;
             VillageProgression = true;
+            WealthBuildingLeveling = true;
 
             NormalLeisure = true;
             NormalLeisureMin = 5;

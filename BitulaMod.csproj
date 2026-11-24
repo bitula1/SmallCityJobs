@@ -85,6 +85,9 @@
 	<ItemGroup>
 		<EmbeddedResource Include="Properties\PublishConfiguration.xml" LogicalName="BitulaMod.PublishConfiguration.xml" />
 	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="BitulaMod\src\mods\company-section\" />
+	</ItemGroup>
 	<Target Name="BuildUI" AfterTargets="AfterBuild">
 		<Exec Command="npm run build" WorkingDirectory="$(ProjectDir)BitulaMod" />
 	</Target>

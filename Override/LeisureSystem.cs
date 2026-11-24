@@ -179,7 +179,8 @@ namespace BitulaMod.Override {
 			spendLeisureJob.m_ResourceDatas = InternalCompilerInterface.GetComponentLookup<ResourceData>(ref this.__TypeHandle.__Game_Prefabs_ResourceData_RO_ComponentLookup, ref base.CheckedStateRef);
 			spendLeisureJob.m_ServiceCompanyDatas = InternalCompilerInterface.GetComponentLookup<ServiceCompanyData>(ref this.__TypeHandle.__Game_Companies_ServiceCompanyData_RO_ComponentLookup, ref base.CheckedStateRef);
 			spendLeisureJob.m_ResourcePrefabs = this.m_ResourceSystem.GetPrefabs();
-			JobHandle jobHandle5;
+            spendLeisureJob.m_CompanyFinance = SmallCity<SCCompanyFinance>.Create(ref base.CheckedStateRef);
+            JobHandle jobHandle5;
 			spendLeisureJob.m_CitizensConsumptionAccumulator = this.m_CityProductionStatisticSystem.GetCityResourceUsageAccumulator(CityProductionStatisticSystem.CityResourceUsage.Consumer.Citizens, out jobHandle5);
 			spendLeisureJob.m_LeisureQueue = this.m_LeisureQueue;
 			JobHandle jobHandle6 = spendLeisureJob.Schedule(JobHandle.CombineDependencies(jobHandle4, jobHandle5));
@@ -299,8 +300,9 @@ namespace BitulaMod.Override {
 		[BurstCompile]
 		private struct SpendLeisureJob : IJob
 		{
-			// Token: 0x0600685F RID: 26719 RVA: 0x0038CB60 File Offset: 0x0038AD60
-			public void Execute()
+            public SmallCity<SCCompanyFinance> m_CompanyFinance;
+            // Token: 0x0600685F RID: 26719 RVA: 0x0038CB60 File Offset: 0x0038AD60
+            public void Execute()
 			{
 				LeisureEvent leisureEvent;
 				while (this.m_LeisureQueue.TryDequeue(out leisureEvent))
@@ -356,7 +358,8 @@ namespace BitulaMod.Override {
 									DynamicBuffer<Game.Economy.Resources> dynamicBuffer2 = this.m_Resources[household];
 									EconomyUtils.AddResources(resource, -num2, dynamicBuffer);
 									EconomyUtils.AddResources(Resource.Money, Mathf.RoundToInt((float)num4), dynamicBuffer);
-									EconomyUtils.AddResources(Resource.Money, -Mathf.RoundToInt((float)num4), dynamicBuffer2);
+                                    m_CompanyFinance.Get().AddLeisureIncome(leisureEvent.m_Provider, num4);
+                                    EconomyUtils.AddResources(Resource.Money, -Mathf.RoundToInt((float)num4), dynamicBuffer2);
 									ref NativeArray<int> ptr = ref this.m_CitizensConsumptionAccumulator;
 									int resourceIndex = EconomyUtils.GetResourceIndex(resource);
 									ptr[resourceIndex] += num2;

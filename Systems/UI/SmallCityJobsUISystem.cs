@@ -39,7 +39,7 @@ namespace BitulaMod.Systems.UI {
         private BufferLookup<Employee> m_Employees;
         private NameSystem m_NameSystem;
         private SimulationSystem m_SimulationSystem;
-        private WorkShiftUISystem m_WorkShiftUISystem;
+        private InfoPanelUISystem m_WorkShiftUISystem;
         private EntityQuery m_TimeQuery;
         private TimeData m_TimeData;
         private SCInfo<SCBuildingsInfo> m_BuildingsInfo;
@@ -57,7 +57,7 @@ namespace BitulaMod.Systems.UI {
             
             m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
             m_SelectedInfoUISystem = World.GetOrCreateSystemManaged<SelectedInfoUISystem>();
-            m_WorkShiftUISystem = World.GetOrCreateSystemManaged<WorkShiftUISystem>();
+            m_WorkShiftUISystem = World.GetOrCreateSystemManaged<InfoPanelUISystem>();
 
             m_WorkersBinding = new RawValueBinding( "BitulaMod", "workers", BindWorkers);
             m_TimeQuery = GetEntityQuery(ComponentType.ReadOnly<Game.Common.TimeData>());

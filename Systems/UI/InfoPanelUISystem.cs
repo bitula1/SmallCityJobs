@@ -1,28 +1,20 @@
-﻿using BitulaMod.Components;
-using BitulaMod.SmallCity;
+﻿using BitulaMod.SmallCity;
 using Colossal.UI.Binding;
 using Game;
 using Game.Citizens;
 using Game.City;
-using Game.Common;
-using Game.Creatures;
 using Game.Prefabs;
-using Game.SceneFlow;
 using Game.Simulation;
-using Game.Triggers;
 using Game.UI;
 using Game.UI.InGame;
-using Game.UI.Localization;
 using System;
-using Unity.Collections;
-using Unity.Core;
 using Unity.Entities;
-using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
+using Game.Economy;
 
 namespace BitulaMod.Systems.UI {
-    public partial class WorkShiftUISystem : UISystemBase
+    public partial class InfoPanelUISystem : UISystemBase
     {
         public override int GetUpdateInterval(SystemUpdatePhase phase) {
             return 64;
@@ -38,6 +30,10 @@ namespace BitulaMod.Systems.UI {
         private ValueBinding<uint> m_RemainingDaysOff;
         private ValueBinding<bool> m_DaysOff;
         private ValueBinding<bool> m_IsHouseholdSelectedBinding;
+        private ValueBinding<int> m_ResourceAmountBinding;
+        private ValueBinding<int> m_AvailabilityAmountBinding;
+        private ValueBinding<string> m_OutputResourceBinding;
+        private ValueBinding<int> m_MaxAvailabilityAmountBinding;
         private EntityQuery m_EconomyParameterQuery;
         private SimulationSystem m_SimulationSystem;
         private CitySystem m_CitySystem;
@@ -49,6 +45,7 @@ namespace BitulaMod.Systems.UI {
         private TimeSystem m_TimeSystem;
         private SmallCity<SCSleep> m_Sleep;
         private SmallCity<SCStudy> m_Study;
+        private SCBuildingsInfo m_BuildingsInfo;
 
 
         protected override void OnCreate()
@@ -64,50 +61,38 @@ namespace BitulaMod.Systems.UI {
 
             m_Sleep = SmallCity<SCSleep>.Create(ref base.CheckedStateRef);
             m_Study = SmallCity<SCStudy>.Create(ref base.CheckedStateRef);
+            m_BuildingsInfo = new SCBuildingsInfo().Create(ref base.CheckedStateRef);
 
             m_SimulationSystem =  World.GetOrCreateSystemManaged<SimulationSystem>();
             m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
-
             m_CitySystem = World.GetOrCreateSystemManaged<CitySystem>();
-
             m_TimeQuery = GetEntityQuery(ComponentType.ReadOnly<Game.Common.TimeData>());
-
             m_WorkHoursBinding = new ValueBinding<string>("BitulaMod", "workHours", "");
-
             AddBinding(m_WorkHoursBinding);
-
             m_SleepHoursBinding = new ValueBinding<string>("BitulaMod", "sleepHours", "");
-
             AddBinding(m_SleepHoursBinding);
-
             m_ShoppingHoursBinding = new ValueBinding<string>("BitulaMod", "shoppingHours", "");
-
             AddBinding(m_ShoppingHoursBinding);
-
             m_LeisureHoursBinding = new ValueBinding<string>("BitulaMod", "leisureHours", "");
-
             AddBinding(m_LeisureHoursBinding);
-
             m_StudyHoursBinding = new ValueBinding<string>("BitulaMod", "studyHours", "");
-
             AddBinding(m_StudyHoursBinding);
-
             m_LastDayResourceCostBinding = new ValueBinding<uint>("BitulaMod", "lastDayResourceCost", 0);
-
             AddBinding(m_LastDayResourceCostBinding);
-
             m_IsHouseholdSelectedBinding = new ValueBinding<bool>("BitulaMod", "isHouseholdSelected", false);
-
             AddBinding(m_IsHouseholdSelectedBinding);
-
             m_DaysOff = new ValueBinding<bool>("BitulaMod", "isDaysOff", false);
-
             AddBinding(m_DaysOff);
-
             m_RemainingDaysOff = new ValueBinding<uint>("BitulaMod", "remainingDaysOff", 0);
-
             AddBinding(m_RemainingDaysOff);
-
+            m_ResourceAmountBinding = new ValueBinding<int>("BitulaMod", "resourceAmount", -1);
+            AddBinding(m_ResourceAmountBinding);
+            m_AvailabilityAmountBinding = new ValueBinding<int>("BitulaMod", "availabilityAmount", -1);
+            AddBinding(m_AvailabilityAmountBinding);
+            m_OutputResourceBinding = new ValueBinding<string>("BitulaMod", "outputResource", "");
+            AddBinding(m_OutputResourceBinding);
+            m_MaxAvailabilityAmountBinding = new ValueBinding<int>("BitulaMod", "maxAvailabilityAmount", -1);
+            AddBinding(m_MaxAvailabilityAmountBinding);
 
             RequireForUpdate(m_TimeQuery);
             Mod.log.Info("WorkShiftUISystem created successfully");
@@ -124,6 +109,7 @@ namespace BitulaMod.Systems.UI {
             updateLeisureHours();
             updateStudyHours();
             UpdateDaysOff();
+            updateBuildingAvailability();
 
         }
 
@@ -365,7 +351,7 @@ namespace BitulaMod.Systems.UI {
             long frameDifference = (long)frame - m_SimulationSystem.frameIndex;
 
             double minutes = m_TimeSystem.normalizedTime * 1440d
-                + frameDifference * 1440d / SCCommon.kFramesPerDay;
+                + frameDifference * 1440d / SCCommon.m_kFramesPerDay;
 
             int minuteOfDay = (int)(((long)Math.Floor(minutes) % 1440 + 1440) % 1440);
 
@@ -439,6 +425,37 @@ namespace BitulaMod.Systems.UI {
             float2 studyTime = m_Study.Get().GetStudyTime(citizen);
             string studyHours = $"{FormatTime(studyTime.x)}-{FormatTime(studyTime.y)}";
             m_StudyHoursBinding.Update(studyHours);
+        }
+
+        private void updateBuildingAvailability() {
+            m_BuildingsInfo.Update(ref base.CheckedStateRef);
+
+            int resourceAmount = -1;
+            int availabilityAmount = -1;
+            string outputResource = "";
+            int maxAvailabilityAmount = -1;
+
+            Entity selectedEntity = m_SelectedInfoUISystem.selectedEntity;
+
+            if (selectedEntity != Entity.Null && EntityManager.Exists(selectedEntity)) {
+                Entity building = m_BuildingsInfo.GetBuilding(selectedEntity);
+
+                if (m_BuildingsInfo.IsBuilding(building)) {
+                    Resource resource = m_BuildingsInfo.GetOutputResource(building);
+
+                    if (resource != Resource.NoResource) {
+                        resourceAmount = m_BuildingsInfo.GetResourceAmount(building, resource);
+                        availabilityAmount = m_BuildingsInfo.GetAvailabilityAmount(building, resource);
+                        maxAvailabilityAmount = m_BuildingsInfo.GetMaxAvailabilityAmount(building, resource);
+                        outputResource = resource.ToString();
+                    }
+                }
+            }
+
+            m_ResourceAmountBinding.Update(resourceAmount);
+            m_AvailabilityAmountBinding.Update(availabilityAmount);
+            m_OutputResourceBinding.Update(outputResource);
+            m_MaxAvailabilityAmountBinding.Update(maxAvailabilityAmount);
         }
 
 

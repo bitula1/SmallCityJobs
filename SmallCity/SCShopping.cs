@@ -314,7 +314,7 @@ namespace BitulaMod.SmallCity {
             if (startFrame == 0 || lastPossibleFrame <= startFrame)
                 return 0;
             Citizen citizenData = m_Common.GetCitizenData(citizen);
-            uint day = startFrame / SCCommon.kFramesPerDay;
+            uint day = m_Common.GetDay(startFrame);
 
             float percent = Unity.Mathematics.Random.CreateFromIndex(
                 (uint)citizenData.m_PseudoRandom + 30000u + day

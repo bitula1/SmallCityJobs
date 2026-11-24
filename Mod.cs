@@ -11,6 +11,7 @@ using BitulaMod.Locale;
 using Game.Prefabs;
 using BitulaMod.Override;
 using BitulaMod.Systems.UI;
+using BitualaMod.Override;
 
 namespace BitulaMod
 {
@@ -60,7 +61,7 @@ namespace BitulaMod
             localizationManager.AddSource("en-US", m_LocaleShopping);
             localizationManager.AddSource("en-US", m_LocaleLeisure);
 
-            updateSystem.UpdateAt<WorkShiftUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<InfoPanelUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<SmallCityJobsUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<SmallCityLeisureUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<SmallCityShoppingUISystem>(SystemUpdatePhase.UIUpdate);
@@ -83,6 +84,10 @@ namespace BitulaMod
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.CitizenTravelPurposeSystem>().Enabled = false;
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.ResourceBuyerSystem>().Enabled = false;
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.DeathCheckSystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.BuildingUpkeepSystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.PayWageSystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.PropertyRenterSystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.UtilityFeeSystem>().Enabled = false;
 
             updateSystem.UpdateAt<CitizenFindJobSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<FindJobSystem>(SystemUpdatePhase.GameSimulation);
@@ -93,6 +98,10 @@ namespace BitulaMod
             updateSystem.UpdateAt<CitizenTravelPurposeSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<ResourceBuyerSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<DeathCheckSystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<BuildingUpkeepSystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<PayWageSystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<PropertyRenterSystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<UtilityFeeSystem>(SystemUpdatePhase.GameSimulation);
         }
 
         public void OnDispose() {

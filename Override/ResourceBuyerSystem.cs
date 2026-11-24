@@ -223,6 +223,7 @@ namespace BitulaMod.Override {
 				buyJob.m_PopulationData = InternalCompilerInterface.GetComponentLookup<Population>(ref this.__TypeHandle.__Game_City_Population_RO_ComponentLookup, ref base.CheckedStateRef);
 				buyJob.m_PopulationEntity = this.m_PopulationQuery.GetSingletonEntity();
                 buyJob.m_SmallCityShopping = SmallCity<SCShopping>.Create( ref base.CheckedStateRef, buyJob.m_CommandBuffer.AsParallelWriter());
+                buyJob.m_CompanyFinance = SmallCity<SCCompanyFinance>.Create(ref base.CheckedStateRef);
                 JobHandle jobHandle3;
 				buyJob.m_CitizenConsumptionAccumulator = this.m_CityProductionStatisticSystem.GetCityResourceUsageAccumulator(CityProductionStatisticSystem.CityResourceUsage.Consumer.Citizens, out jobHandle3);
 				buyJob.m_CommandBuffer = this.m_EndFrameBarrier.CreateCommandBuffer();
@@ -428,6 +429,7 @@ namespace BitulaMod.Override {
 		[BurstCompile]
 		private struct BuyJob : IJob
 		{
+            public SmallCity<SCCompanyFinance> m_CompanyFinance;
             // Token: 0x06006B83 RID: 27523 RVA: 0x003AD154 File Offset: 0x003AB354
             public SmallCity<SCShopping> m_SmallCityShopping;
             public void Execute()
@@ -526,7 +528,8 @@ namespace BitulaMod.Override {
 							{
 								DynamicBuffer<Game.Economy.Resources> dynamicBuffer3 = this.m_Resources[salesEvent.m_Seller];
 								EconomyUtils.AddResources(Resource.Money, Mathf.RoundToInt(num), dynamicBuffer3);
-							}
+                                m_CompanyFinance.Get().AddShoppingIncome(salesEvent.m_Seller, Mathf.RoundToInt(num));
+                            }
 							if (this.m_CompanyStatistics.HasComponent(salesEvent.m_Seller))
 							{
 								CompanyStatisticData companyStatisticData = this.m_CompanyStatistics[salesEvent.m_Seller];

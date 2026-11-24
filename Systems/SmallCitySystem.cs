@@ -9,6 +9,7 @@ using Unity.Entities;
 namespace BitulaMod.Systems {
     public partial class SmallCitySystem : GameSystemBase {
         private Unity.Mathematics.Random m_Random;
+        private EntityQuery m_NewCompanyQuery;
         public override int GetUpdateInterval(SystemUpdatePhase phase) {
             return 16;
         }
@@ -29,6 +30,15 @@ namespace BitulaMod.Systems {
                 ComponentType.ReadWrite<CmpSmallCityJobs>()
             );
 
+            m_NewCompanyQuery = GetEntityQuery(
+                ComponentType.ReadOnly<Game.Companies.CompanyData>(),
+                ComponentType.ReadOnly<Game.Economy.Resources>(),
+                ComponentType.Exclude<CmpCompanyFinance>(),
+                ComponentType.Exclude<Game.Common.Created>(),
+                ComponentType.Exclude<Game.Common.Deleted>(),
+                ComponentType.Exclude<Game.Tools.Temp>()
+            );
+
             uint seed = (uint)System.Environment.TickCount;
             if (seed == 0)
                 seed = 1;
@@ -45,6 +55,22 @@ namespace BitulaMod.Systems {
         protected override void OnUpdate() {
             int population = SystemAPI.GetSingleton<Population>().m_Population;
             int progression = SmallCity<SCJob>.GetProgression(population);
+            if (!m_NewCompanyQuery.IsEmptyIgnoreFilter) {
+                NativeArray<Entity> companies = m_NewCompanyQuery.ToEntityArray(Allocator.Temp);
+
+                EntityManager.AddComponent<CmpCompanyFinance>(m_NewCompanyQuery);
+
+                uint day = (uint)Game.Simulation.TimeSystem.GetDay( World.GetOrCreateSystemManaged<Game.Simulation.SimulationSystem>().frameIndex,
+                    SystemAPI.GetSingleton<Game.Common.TimeData>());
+
+                foreach (Entity company in companies) {
+                    EntityManager.SetComponentData(company, new CmpCompanyFinance {
+                        m_Day = day
+                    });
+                }
+
+                companies.Dispose();
+            }
 
             NativeArray<Entity> newCitizens =
                 m_NewCitizenQuery.ToEntityArray(Allocator.Temp);
