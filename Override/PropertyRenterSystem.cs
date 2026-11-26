@@ -23,6 +23,7 @@ using UnityEngine.Scripting;
 using Game;
 using Game.Simulation;
 using BitulaMod.SmallCity;
+using BitulaMod.Config;
 
 
 namespace BitulaMod.Override
@@ -220,8 +221,7 @@ namespace BitulaMod.Override
 							{
 								num = MathUtils.RoundToIntRandom(ref random, (float)propertyRenter.m_Rent * 1f / (float)PropertyRenterSystem.kUpdatesPerDay);
 							}
-							EconomyUtils.AddResources(Resource.Money, -num, this.m_Resources[renter]);
-                            m_SmallCityFinance.Get().AddRent(renter, num);
+                            m_SmallCityFinance.Get().AddMoney(renter, num, FinanceType.Rent, this.m_Resources[renter]);
                         }
 					}
 					bool flag = !this.m_Abandoned.HasComponent(nativeArray[i]) && !this.m_Destroyed.HasComponent(nativeArray[i]);

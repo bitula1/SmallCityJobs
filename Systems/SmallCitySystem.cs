@@ -55,7 +55,7 @@ namespace BitulaMod.Systems {
         protected override void OnUpdate() {
             int population = SystemAPI.GetSingleton<Population>().m_Population;
             int progression = SmallCity<SCJob>.GetProgression(population);
-            if (!m_NewCompanyQuery.IsEmptyIgnoreFilter) {
+            if (Mod.Settings.RealFinance && !m_NewCompanyQuery.IsEmptyIgnoreFilter) {
                 NativeArray<Entity> companies = m_NewCompanyQuery.ToEntityArray(Allocator.Temp);
 
                 EntityManager.AddComponent<CmpCompanyFinance>(m_NewCompanyQuery);
@@ -72,10 +72,12 @@ namespace BitulaMod.Systems {
                 companies.Dispose();
             }
 
-            NativeArray<Entity> newCitizens =
-                m_NewCitizenQuery.ToEntityArray(Allocator.Temp);
+            NativeArray<Entity> newCitizens = default;
 
-            EntityManager.AddComponent<CmpSmallCityJobs>(m_NewCitizenQuery);
+            if (!m_NewCitizenQuery.IsEmptyIgnoreFilter) {
+                newCitizens = m_NewCitizenQuery.ToEntityArray(Allocator.Temp);
+                EntityManager.AddComponent<CmpSmallCityJobs>(m_NewCitizenQuery);
+            }
 
             if (progression != m_LastProgression) {
                 NativeArray<Entity> allCitizens =
@@ -93,7 +95,7 @@ namespace BitulaMod.Systems {
 
                 allCitizens.Dispose();
                 m_LastProgression = progression;
-            } else {
+            } else if (newCitizens.IsCreated) {
                 foreach (Entity citizen in newCitizens) {
                     CmpSmallCityJobs cmp =
                         EntityManager.GetComponentData<CmpSmallCityJobs>(citizen);
@@ -105,7 +107,8 @@ namespace BitulaMod.Systems {
                 }
             }
 
-            newCitizens.Dispose();
+            if (newCitizens.IsCreated)
+                newCitizens.Dispose();
         }
     }
 }

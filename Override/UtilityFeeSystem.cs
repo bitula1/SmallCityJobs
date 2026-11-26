@@ -23,6 +23,7 @@ using UnityEngine.Scripting;
 using Game;
 using Game.Simulation;
 using BitulaMod.SmallCity;
+using BitulaMod.Config;
 
 namespace BitualaMod.Override
 {
@@ -90,7 +91,7 @@ namespace BitualaMod.Override
 				ComponentType.ReadOnly<Game.Buildings.GarbageFacility>(),
 				ComponentType.Exclude<Game.Objects.OutsideConnection>(),
 				ComponentType.Exclude<Deleted>(),
-				ComponentType.ReadOnly<Destroyed>(),
+				ComponentType.Exclude<Destroyed>(),
 				ComponentType.Exclude<Temp>()
 			});
 		}
@@ -265,8 +266,7 @@ namespace BitualaMod.Override
 							if (this.m_Resources.TryGetBuffer(renter.m_Renter, out dynamicBuffer2))
 							{
 								int num2 = MathUtils.RoundToIntRandom(ref random, num);
-								EconomyUtils.AddResources(Resource.Money, -num2, dynamicBuffer2);
-                                m_SmallCityFinance.Get().AddElectricity(renter.m_Renter, num2, float3, @float);
+                                m_SmallCityFinance.Get().AddMoney(renter.m_Renter, num2, float3, @float, ref random, dynamicBuffer2);
                             }
 						}
 					}
@@ -413,9 +413,8 @@ namespace BitualaMod.Override
 									{
 										num8 = num4 / (float)dynamicBuffer2.Length;
 									}
-                                    int num9 = num8 > 0f ? math.max(1, MathUtils.RoundToIntRandom(ref random, num8)) : 0;
-                                    EconomyUtils.AddResources(Resource.Money, -num9, dynamicBuffer3);
-                                    m_SmallCityFinance.Get().AddGarbage(renter, num9);
+                                    int num9 = MathUtils.RoundToIntRandom(ref random, num8);
+                                    m_SmallCityFinance.Get().AddMoney(renter, num9, FinanceType.Garbage, dynamicBuffer3);
                                 }
 							}
 						}

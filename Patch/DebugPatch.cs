@@ -1,24 +1,45 @@
-﻿using HarmonyLib;
+﻿using BitulaMod;
+using HarmonyLib;
+using Unity.Collections;
 using Unity.Entities;
-using Game.Prefabs;
-using Game.Simulation;
 
-namespace BitulaMod {
-    [HarmonyPatch(typeof(UnlockSystem), "UnlockPrefab")]
-    internal static class UnlockPrefabDebugPatch {
-        [HarmonyPrefix]
-        private static void Prefix(UnlockSystem __instance, Entity unlock, bool createEvent) {
-            /*var prefabSystem = __instance.World.GetOrCreateSystemManaged<PrefabSystem>();
-            var prefab = prefabSystem.GetPrefab<PrefabBase>(unlock);
+//[HarmonyPatch(typeof(Game.Simulation.ServiceCompanySystem), "OnUpdate")]
+public static class ServiceCompanyTaxDebugPatch {
+    private static int s_Calls;
+    private static void Prefix(Game.Simulation.ServiceCompanySystem __instance) {
+        EntityManager em = __instance.World.EntityManager;
 
-            if (prefab?.name != "Roads" &&
-                prefab?.name != "RoadsSmallRoads" &&
-                prefab?.name != "Small Road Oneway" &&
-                prefab?.name != "Pedestrian Street Small")
-                return;
+        using (EntityQuery query = em.CreateEntityQuery(
+            ComponentType.ReadOnly<Game.Companies.CompanyData>(),
+            ComponentType.ReadOnly<Game.Companies.ServiceAvailable>(),
+            ComponentType.ReadOnly<Game.Prefabs.PrefabRef>(),
+            ComponentType.ReadOnly<Game.Buildings.PropertyRenter>(),
+            ComponentType.ReadOnly<Game.Companies.WorkProvider>(),
+            ComponentType.ReadOnly<Game.Companies.Employee>(),
+            ComponentType.ReadOnly<Game.Simulation.UpdateFrame>())) {
 
-            Mod.log.Info($"UnlockPrefab Name={prefab.name} Type={prefab.GetType().Name} Entity={unlock} CreateEvent={createEvent}");
-            Mod.log.Info(    $"UnlockPrefab Name={prefab.name} CreateEvent={createEvent}\n" +   System.Environment.StackTrace);*/
+            int taxpayers = 0;
+            int withIncome = 0;
+            long totalIncome = 0;
+
+            using (NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp)) {
+                foreach (Entity company in entities) {
+                    if (!em.HasComponent<Game.Agents.TaxPayer>(company))
+                        continue;
+
+                    Game.Agents.TaxPayer tax = em.GetComponentData<Game.Agents.TaxPayer>(company);
+
+                    taxpayers++;
+
+                    if (tax.m_UntaxedIncome != 0) {
+                        withIncome++;
+                        totalIncome += tax.m_UntaxedIncome;
+                    }
+                }
+            }
+
+            if (withIncome > 0 || ++s_Calls % 16 == 0)
+                Mod.log.Info($"[SCTax] ServiceCompany taxpayers={taxpayers} withIncome={withIncome} totalIncome={totalIncome}");
         }
     }
 }

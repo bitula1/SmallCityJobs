@@ -1,38 +1,42 @@
 ﻿using Colossal.Serialization.Entities;
 using Unity.Entities;
-using UnityEngine.PlayerLoop;
+using BitulaMod.Config;
 
 namespace BitulaMod.Components {
     public struct CmpCompanyFinance : IComponentData, ISerializable {
         public uint m_Day;
-        public long m_ShoppingIncome;
-        public long m_LeisureIncome;
-        public long m_Wages;
-        public long m_Rent;
-        public long m_Expenses;
-        public long m_Electricity;
-        public long m_Garbage;
+        private unsafe fixed long m_Values[(int)FinanceType.Count];
+
+        public unsafe long this[FinanceType type] {
+            get => m_Values[(int)type];
+            set => m_Values[(int)type] = value;
+        }
+
+        public unsafe void ResetValues() {
+            for (int i = 0; i < (int)FinanceType.Count; i++)
+                m_Values[i] = 0L;
+        }
 
         public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter {
             writer.Write(m_Day);
-            writer.Write(m_ShoppingIncome);
-            writer.Write(m_LeisureIncome);
-            writer.Write(m_Wages);
-            writer.Write(m_Expenses);
-            writer.Write(m_Rent);
-            writer.Write(m_Electricity);
-            writer.Write(m_Garbage);
+            writer.Write((int)FinanceType.Count);
+
+            for (int i = 0; i < (int)FinanceType.Count; i++)
+                writer.Write(this[(FinanceType)i]);
         }
 
         public void Deserialize<TReader>(TReader reader) where TReader : IReader {
             reader.Read(out m_Day);
-            reader.Read(out m_ShoppingIncome);
-            reader.Read(out m_LeisureIncome);
-            reader.Read(out m_Wages);
-            reader.Read(out m_Expenses);
-            reader.Read(out m_Rent);
-            reader.Read(out m_Electricity);
-            reader.Read(out m_Garbage);
+            reader.Read(out int count);
+
+            ResetValues();
+
+            for (int i = 0; i < count; i++) {
+                reader.Read(out long value);
+
+                if (i < (int)FinanceType.Count)
+                    this[(FinanceType)i] = value;
+            }
         }
     }
 }

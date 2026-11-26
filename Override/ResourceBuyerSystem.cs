@@ -31,6 +31,7 @@ using UnityEngine.Scripting;
 using Game;
 using Game.Simulation;
 using BitulaMod.SmallCity;
+using BitulaMod.Config;
 
 namespace BitulaMod.Override {
 	// Token: 0x020015EA RID: 5610
@@ -500,8 +501,8 @@ namespace BitulaMod.Override {
 								int resources = EconomyUtils.GetResources(salesEvent.m_Resource, dynamicBuffer2);
 								EconomyUtils.AddResources(salesEvent.m_Resource, -math.min(resources, Mathf.RoundToInt((float)salesEvent.m_Amount)), dynamicBuffer2);
 							}
-							EconomyUtils.AddResources(Resource.Money, -Mathf.RoundToInt(num), this.m_Resources[salesEvent.m_Buyer]);
-							if (this.m_Households.HasComponent(salesEvent.m_Buyer))
+                            m_CompanyFinance.Get().AddMoney(salesEvent.m_Buyer, Mathf.RoundToInt(num), FinanceType.ResourcePurchases, this.m_Resources[salesEvent.m_Buyer]);
+                            if (this.m_Households.HasComponent(salesEvent.m_Buyer))
 							{
 								Household household = this.m_Households[salesEvent.m_Buyer];
 								household.m_Resources = (int)math.clamp((long)((float)household.m_Resources + num), -2147483648L, 2147483647L);
@@ -527,8 +528,7 @@ namespace BitulaMod.Override {
 							if (!this.m_Storages.HasComponent(salesEvent.m_Seller) && this.m_PropertyRenters.HasComponent(salesEvent.m_Seller))
 							{
 								DynamicBuffer<Game.Economy.Resources> dynamicBuffer3 = this.m_Resources[salesEvent.m_Seller];
-								EconomyUtils.AddResources(Resource.Money, Mathf.RoundToInt(num), dynamicBuffer3);
-                                m_CompanyFinance.Get().AddShoppingIncome(salesEvent.m_Seller, Mathf.RoundToInt(num));
+                                m_CompanyFinance.Get().AddMoney(salesEvent.m_Seller, Mathf.RoundToInt(num), FinanceType.ShoppingIncome, dynamicBuffer3);
                             }
 							if (this.m_CompanyStatistics.HasComponent(salesEvent.m_Seller))
 							{

@@ -18,6 +18,7 @@ using UnityEngine.Scripting;
 using Game;
 using Game.Simulation;
 using BitulaMod.SmallCity;
+using BitulaMod.Config;
 
 namespace BitulaMod.Override
 {
@@ -157,8 +158,9 @@ namespace BitulaMod.Override
 				{
 					if (this.m_Resources.HasBuffer(payment.m_Target))
 					{
-						EconomyUtils.AddResources(Resource.Money, payment.m_Amount, this.m_Resources[payment.m_Target]);
-                        m_SmallCityFinance.Get().AddWages(payment.m_Target, -payment.m_Amount);
+                        if (this.m_Resources.HasBuffer(payment.m_Target)) {
+                            m_SmallCityFinance.Get().AddMoney(payment.m_Target, -payment.m_Amount, FinanceType.Wages, this.m_Resources[payment.m_Target]);
+                        }
                     }
 				}
 			}

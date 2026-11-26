@@ -12,6 +12,9 @@ namespace BitulaMod.Systems {
     public partial class SmallCityMilestoneRequirementsSystem : GameSystemBase {
         private PrefabSystem m_PrefabSystem;
         private bool m_Done;
+        private DispatchElectricitySystem m_DispatchElectricitySystem;
+        private DispatchWaterSystem m_DispatchWaterSystem;
+        private SmallCity<SCMilestones> m_SmallCityMilestones;
         public override int GetUpdateInterval(SystemUpdatePhase phase) {
             return 256;
         }
@@ -19,12 +22,16 @@ namespace BitulaMod.Systems {
         protected override void OnCreate() {
             base.OnCreate();
             m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+            m_DispatchElectricitySystem = World.GetOrCreateSystemManaged<DispatchElectricitySystem>();
+            m_DispatchWaterSystem = World.GetOrCreateSystemManaged<DispatchWaterSystem>();
+            m_SmallCityMilestones = SmallCity<SCMilestones>.Create(ref base.CheckedStateRef);
             Mod.log.Info("SmallCityMilestoneRequirementsSystem created successfully");
         }
 
         protected override void OnUpdate() {
             bool done = true;
-            var smilestones = SmallCity<SCMilestones>.Create(ref base.CheckedStateRef);
+            m_SmallCityMilestones.Update(ref base.CheckedStateRef);
+            ref var smilestones = ref m_SmallCityMilestones;
             if (!m_Done)
                 try {
                     using var ecb = new EntityCommandBuffer(Allocator.Temp);
@@ -123,9 +130,12 @@ namespace BitulaMod.Systems {
                 }
                 bool electricityEnable = smilestones.Get().IsElectricityEnabled();
                 bool waterEnable = smilestones.Get().IsWaterEnabled();
-                World.GetExistingSystemManaged<DispatchElectricitySystem>().Enabled = electricityEnable;
-                World.GetExistingSystemManaged<DispatchWaterSystem>().Enabled = waterEnable;
-                if (electricityEnable && waterEnable)
+                if (m_DispatchElectricitySystem.Enabled != electricityEnable)
+                    m_DispatchElectricitySystem.Enabled = electricityEnable;
+
+                if (m_DispatchWaterSystem.Enabled != waterEnable)
+                    m_DispatchWaterSystem.Enabled = waterEnable;
+            if (electricityEnable && waterEnable)
                     Enabled = false;
         }
 

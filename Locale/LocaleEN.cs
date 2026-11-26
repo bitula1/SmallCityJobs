@@ -54,6 +54,8 @@ namespace BitulaMod.Locale {
                 { m_Setting.GetOptionGroupLocaleID("General"), "General" },
                 { m_Setting.GetOptionTabLocaleID("JobSeeking"), "Job Seeking" },
                 { m_Setting.GetOptionGroupLocaleID("JobSeeking"), "Job Seeking" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RealFinance)),  "Real Company Finances" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.RealFinance)),   "Displays actual company income, expenses and profit in the building information panel instead of vanilla financial estimates. Does not affect other economy panels or the underlying simulation. Office companies retain their vanilla financial calculations." },
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.JobSeekerMilestoneText)), "Population milestone" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.JobSeekerMilestoneText)), "Population at which the chance of applying Village Life behaviour starts to decrease." },
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.JobSeekerFailureIncrement)), "Behaviour reduction increment" },

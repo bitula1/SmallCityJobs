@@ -26,6 +26,9 @@ namespace BitulaMod.SmallCity {
         private BufferLookup<ForceUIGroupUnlockData> m_ForcedUIUnlocks;
         private ComponentLookup<Locked> m_Locked;
         private EntityQuery m_HealthcareSettingsQuery;
+        private Entity m_DeathcarePrefab;
+        private Entity m_ElectricityPrefab;
+        private Entity m_WaterPrefab;
 
         public SCCommon Common {
             get => m_Common;
@@ -103,7 +106,7 @@ namespace BitulaMod.SmallCity {
 
         public bool IsDeathCareEnabled() {
             if (m_VillageProgression)
-                return IsPrefabUnlocked<FeaturePrefab>("Deathcare");
+                return IsPrefabUnlocked<FeaturePrefab>("Deathcare", ref m_DeathcarePrefab);
 
             if (m_HealthcareSettingsQuery.IsEmptyIgnoreFilter)
                 return false;
@@ -116,13 +119,11 @@ namespace BitulaMod.SmallCity {
         }
 
         public bool IsElectricityEnabled() {
-            return !m_VillageProgression ||
-                IsPrefabUnlocked<UIAssetCategoryPrefab>("Electricity");
+            return !m_VillageProgression || IsPrefabUnlocked<UIAssetCategoryPrefab>("Electricity", ref m_ElectricityPrefab);
         }
 
         public bool IsWaterEnabled() {
-            return !m_VillageProgression ||
-                IsPrefabUnlocked<UIAssetCategoryPrefab>("Water & Sewage");
+            return !m_VillageProgression || IsPrefabUnlocked<UIAssetCategoryPrefab>("Water & Sewage", ref m_WaterPrefab);
         }
 
         private bool AddLockRequirement(Entity entity, Entity requirementEntity) {
@@ -655,6 +656,17 @@ namespace BitulaMod.SmallCity {
                 .GetOrCreateSystemManaged<PrefabSystem>();
 
             Entity entity = m_PrefabInfo.Get().GetEntity<T>(prefabName, prefabSystem);
+
+            return !m_Locked.HasComponent(entity) || !m_Locked.IsComponentEnabled(entity);
+        }
+
+        private bool IsPrefabUnlocked<T>(string prefabName, ref Entity entity) where T : PrefabBase {
+            if (entity == Entity.Null) {
+                var prefabSystem = World.DefaultGameObjectInjectionWorld
+                    .GetOrCreateSystemManaged<PrefabSystem>();
+
+                entity = m_PrefabInfo.Get().GetEntity<T>(prefabName, prefabSystem);
+            }
 
             return !m_Locked.HasComponent(entity) || !m_Locked.IsComponentEnabled(entity);
         }

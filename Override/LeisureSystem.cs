@@ -30,6 +30,7 @@ using Game;
 using Game.Simulation;
 using BitulaMod.Components;
 using BitulaMod.SmallCity;
+using BitulaMod.Config;
 
 namespace BitulaMod.Override {
     // Token: 0x02001533 RID: 5427
@@ -352,18 +353,21 @@ namespace BitulaMod.Override {
 								}
 								if (!flag)
 								{
-									DynamicBuffer<Game.Economy.Resources> dynamicBuffer = this.m_Resources[leisureEvent.m_Provider];
-									num2 = math.min(EconomyUtils.GetResources(resource, dynamicBuffer), num2);
-									int num4 = (int)((float)num2 * marketPrice * num3);
-									DynamicBuffer<Game.Economy.Resources> dynamicBuffer2 = this.m_Resources[household];
-									EconomyUtils.AddResources(resource, -num2, dynamicBuffer);
-									EconomyUtils.AddResources(Resource.Money, Mathf.RoundToInt((float)num4), dynamicBuffer);
-                                    m_CompanyFinance.Get().AddLeisureIncome(leisureEvent.m_Provider, num4);
-                                    EconomyUtils.AddResources(Resource.Money, -Mathf.RoundToInt((float)num4), dynamicBuffer2);
-									ref NativeArray<int> ptr = ref this.m_CitizensConsumptionAccumulator;
-									int resourceIndex = EconomyUtils.GetResourceIndex(resource);
-									ptr[resourceIndex] += num2;
-								}
+                                    if (!flag) {
+                                        DynamicBuffer<Game.Economy.Resources> dynamicBuffer = this.m_Resources[leisureEvent.m_Provider];
+                                        num2 = math.min(EconomyUtils.GetResources(resource, dynamicBuffer), num2);
+                                        int num4 = (int)((float)num2 * marketPrice * num3);
+                                        DynamicBuffer<Game.Economy.Resources> dynamicBuffer2 = this.m_Resources[household];
+
+                                        EconomyUtils.AddResources(resource, -num2, dynamicBuffer);
+                                        m_CompanyFinance.Get().AddMoney(leisureEvent.m_Provider, num4, FinanceType.LeisureIncome, dynamicBuffer);
+                                        EconomyUtils.AddResources(Resource.Money, -Mathf.RoundToInt((float)num4), dynamicBuffer2);
+
+                                        ref NativeArray<int> ptr = ref this.m_CitizensConsumptionAccumulator;
+                                        int resourceIndex = EconomyUtils.GetResourceIndex(resource);
+                                        ptr[resourceIndex] += num2;
+                                    }
+                                }
 							}
 						}
 					}

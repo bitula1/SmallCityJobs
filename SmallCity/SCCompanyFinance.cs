@@ -1,4 +1,7 @@
 ﻿using BitulaMod.Components;
+using BitulaMod.Config;
+using Colossal.Mathematics;
+using Game.Economy;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -7,6 +10,7 @@ namespace BitulaMod.SmallCity {
     public struct SCCompanyFinance : ISCFeature<SCCompanyFinance> {
         private SCCommon m_Common;
         private ComponentLookup<CmpCompanyFinance> m_CompanyFinances;
+        private bool m_RealFinance;
 
         public SCCommon Common {
             get => m_Common;
@@ -16,7 +20,8 @@ namespace BitulaMod.SmallCity {
         public SCCompanyFinance Create(ref SystemState state, in SCCommon common) {
             return new SCCompanyFinance {
                 m_Common = common,
-                m_CompanyFinances = state.GetComponentLookup<CmpCompanyFinance>(false)
+                m_CompanyFinances = state.GetComponentLookup<CmpCompanyFinance>(false),
+                m_RealFinance = Mod.Settings.RealFinance,
             };
         }
 
@@ -25,125 +30,114 @@ namespace BitulaMod.SmallCity {
         }
 
         public bool TryGetCompanyFinance(Entity company, out CmpCompanyFinance finance) {
-            return m_CompanyFinances.TryGetComponent(company, out finance);
+            finance = default;
+            return m_RealFinance && m_CompanyFinances.TryGetComponent(company, out finance);
         }
 
         public long GetIncome(Entity company) {
-            if (!m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
+            if (!m_RealFinance || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
                 return 0;
 
-            uint day = m_Common.GetDay();
+            if (finance.m_Day != m_Common.GetDay())
+                return 0;
 
-            if (finance.m_Day == day)
-                return finance.m_ShoppingIncome + finance.m_LeisureIncome;
-
-            return 0;
+            return finance[FinanceType.ShoppingIncome] + finance[FinanceType.LeisureIncome] + finance[FinanceType.DeliveryIncome];
         }
 
+
         public long GetExpenses(Entity company) {
-            if (!m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
+            if (!m_RealFinance || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
                 return 0;
-            uint day = m_Common.GetDay();
-            return finance.m_Day == day ? finance.m_Expenses : 0;
+
+            return finance.m_Day == m_Common.GetDay() ? finance[FinanceType.Expenses] : 0;
         }
 
         public void AddExpense(Entity company, int amount) {
-            if (amount <= 0 ||
-                !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
-                return;
-            uint day = m_Common.GetDay();
-            RollDay(ref finance, day);
-            finance.m_Expenses += amount;
-            m_CompanyFinances[company] = finance;
-        }
-
-        public void AddWages(Entity company, int amount) {
-            if (!m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))  return;
-            RollDay(ref finance, m_Common.GetDay());
-            finance.m_Wages += amount;
-            finance.m_Expenses += amount;
-            m_CompanyFinances[company] = finance;
-        }
-
-        public void AddShoppingIncome(Entity company, int amount) {
-            AddIncome(company, amount, true);
-        }
-
-        public void AddLeisureIncome(Entity company, int amount) {
-            AddIncome(company, amount, false);
-        }       
-
-        private void AddIncome(Entity company, int amount, bool shopping) {
-            if (amount <= 0 ||
-                !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
-                return;
-
-            uint day = m_Common.GetDay();
-
-            RollDay(ref finance, day);
-
-            if (shopping)
-                finance.m_ShoppingIncome += amount;
-            else
-                finance.m_LeisureIncome += amount;
-
-            m_CompanyFinances[company] = finance;
-        }
-
-        public void AddRent(Entity company, int amount) {
-            if (!m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
+            if (!m_RealFinance || amount <= 0 || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
                 return;
 
             RollDay(ref finance, m_Common.GetDay());
 
-            finance.m_Rent += amount;
-            finance.m_Expenses += amount;
+            finance[FinanceType.Expenses] += amount;
+            m_CompanyFinances[company] = finance;
+        }
+        public void AddMoney(Entity company, int amount, FinanceType type, DynamicBuffer<Resources> resources) {
+            bool isIncome = type == FinanceType.ShoppingIncome ||
+                            type == FinanceType.LeisureIncome ||
+                            type == FinanceType.DeliveryIncome;
+
+            EconomyUtils.AddResources(Resource.Money, isIncome ? amount : -amount, resources);
+
+            if (m_RealFinance)
+                AddCost(company, amount, type);
+        }
+
+
+        private void AddCost(Entity company, int amount, FinanceType type = FinanceType.Expenses) {
+            if (amount == 0 || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
+                return;
+
+            RollDay(ref finance, m_Common.GetDay());
+
+            finance[type] += amount;
+
+            switch (type) {
+                case FinanceType.ShoppingIncome:
+                case FinanceType.LeisureIncome:
+                case FinanceType.DeliveryIncome:
+                case FinanceType.Expenses:
+                    break;
+
+                default:
+                    finance[FinanceType.Expenses] += amount;
+                    break;
+            }
 
             m_CompanyFinances[company] = finance;
         }
-        public void AddElectricity(Entity company, int amount, float3 consumption, float3 fees) {
-            if (!m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
+
+        public void AddMoney(Entity company, int amount, float3 consumption, float3 fees, ref Unity.Mathematics.Random random, DynamicBuffer<Resources> resources) {
+            EconomyUtils.AddResources(Resource.Money, -amount, resources);
+
+            if (!m_RealFinance || amount <= 0 || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
                 return;
 
-            float totalCost = math.csum(consumption * fees);
-            float electricityCost = consumption.x * fees.x;
-            int electricityPaid = totalCost != 0f
-                ? (int)math.round(amount * electricityCost / totalCost)
+            float3 costs = consumption * fees;
+            float totalCost = math.csum(costs);
+
+            if (totalCost <= 0f)
+                return;
+
+            int electricityPaid = math.clamp(MathUtils.RoundToIntRandom(ref random, amount * costs.x / totalCost), 0, amount);
+
+            int remaining = amount - electricityPaid;
+            float waterSewageCost = costs.y + costs.z;
+
+            int waterPaid = waterSewageCost > 0f
+                ? math.clamp(MathUtils.RoundToIntRandom(ref random, remaining * costs.y / waterSewageCost), 0, remaining)
                 : 0;
 
-            RollDay(ref finance, m_Common.GetDay());
-
-            finance.m_Electricity += electricityPaid;
-            finance.m_Expenses += electricityPaid;
-
-            m_CompanyFinances[company] = finance;
-        }
-
-        public void AddGarbage(Entity company, int amount) {
-            if (!m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
-                return;
+            int sewagePaid = remaining - waterPaid;
 
             RollDay(ref finance, m_Common.GetDay());
 
-            finance.m_Garbage += amount;
-            finance.m_Expenses += amount;
+            finance[FinanceType.Electricity] += electricityPaid;
+            finance[FinanceType.Water] += waterPaid;
+            finance[FinanceType.Sewage] += sewagePaid;
+            finance[FinanceType.Expenses] += amount;
 
             m_CompanyFinances[company] = finance;
         }
 
 
-        public static bool RollDay(ref CmpCompanyFinance finance, uint day) {
+
+
+        private static bool RollDay(ref CmpCompanyFinance finance, uint day) {
             if (finance.m_Day == day)
                 return false;
 
-            finance.m_ShoppingIncome = 0;
-            finance.m_LeisureIncome = 0;
-            finance.m_Wages = 0;
-            finance.m_Expenses = 0;
-            finance.m_Rent = 0;
+            finance.ResetValues();
             finance.m_Day = day;
-            finance.m_Electricity = 0;
-            finance.m_Garbage = 0;
 
             return true;
         }
@@ -151,6 +145,7 @@ namespace BitulaMod.SmallCity {
         public void Update(ref SystemState state) {
             m_Common.Update(ref state);
             m_CompanyFinances.Update(ref state);
+            m_RealFinance = Mod.Settings.RealFinance;
         }
     }
 }

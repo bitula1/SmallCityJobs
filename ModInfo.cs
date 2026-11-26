@@ -16,7 +16,9 @@ namespace BitulaMod {
             GameManager.instance.userInterface.appBindings.ShowMessageDialog(
                 new MessageDialog(
                     $"Village Life {GetVersion()} - Changelog",
+                    "What's new in this version:",
                     changelog,
+                    false,
                     LocalizedString.Id("Common.ERROR_ACTION[Continue]")
                 ),
                 null

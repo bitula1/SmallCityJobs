@@ -10,7 +10,7 @@ using System;
 namespace BitulaMod
 {
     [FileLocation(nameof(BitulaMod))]
-    [SettingsUITabOrder("JobSeeking", "LeisureSeeking")]
+    [SettingsUITabOrder("General", "JobSeeking", "LeisureSeeking", "Shopping")]
     public class Setting : ModSetting
     {
 
@@ -41,6 +41,9 @@ namespace BitulaMod
         [SettingsUISection("General", "General")]
         [SettingsUISlider(min = 0, max = 100, step = 1, unit = Unit.kPercentage)]
         public int JobSeekerFailureIncrement { get; set; } = 10;
+
+        [SettingsUISection("General", "General")]
+        public bool RealFinance { get; set; } = true;
 
         [SettingsUISection("JobSeeking", "JobSeeking")]
         public bool PrioritizeAdultEmployment { get; set; } = true;
@@ -99,19 +102,14 @@ namespace BitulaMod
         
         [SettingsUISection("Shopping", "Shopping")]
         public bool NormalShopping { get; set; } = true;        
-
         [SettingsUISection("Shopping", "Shopping")]
         [SettingsUISlider(min = 0, max = 100, step = 1, unit = Unit.kPercentage)]
         public int ShoppingIntervalMin { get; set; } = 30;
-
         [SettingsUISection("Shopping", "Shopping")]
         [SettingsUISlider(min = 0, max = 100, step = 1, unit = Unit.kPercentage)]
-
+        public int ShoppingIntervalMax { get; set; } = 60;
         [SettingsUISection("Shopping", "Shopping")]
         public bool PhysicalVirtualShopping { get; set; } = true;
-
-        public int ShoppingIntervalMax { get; set; } = 60;
-
         [SettingsUISection("Shopping", "Shopping")]
         [SettingsUIDropdown(typeof(Setting), nameof(GetMaxFailedAttemptsItems))]
         public int ShoppingMaxFailedAttempts { get; set; } = 3;
@@ -137,7 +135,7 @@ namespace BitulaMod
         [SettingsUISection("General", "General")]
         public bool VillageProgression { get; set; } = true;
 
-        [SettingsUISection("Main", "General")]
+        [SettingsUISection("General", "General")]
         public bool WealthBuildingLeveling { get; set; } = true;
 
         public override void SetDefaults()
@@ -156,6 +154,7 @@ namespace BitulaMod
             PhysicalVirtualShopping = true;
             VillageProgression = true;
             WealthBuildingLeveling = true;
+            RealFinance = true;
 
             NormalLeisure = true;
             NormalLeisureMin = 5;

@@ -12,6 +12,7 @@ using Game.Prefabs;
 using BitulaMod.Override;
 using BitulaMod.Systems.UI;
 using BitualaMod.Override;
+using BitulaMode.Override;
 
 namespace BitulaMod
 {
@@ -88,6 +89,9 @@ namespace BitulaMod
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.PayWageSystem>().Enabled = false;
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.PropertyRenterSystem>().Enabled = false;
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.UtilityFeeSystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.TaxSystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.DeliveryTruckAISystem.Actions>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.DeliveryTruckAISystem>().Enabled = false;
 
             updateSystem.UpdateAt<CitizenFindJobSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<FindJobSystem>(SystemUpdatePhase.GameSimulation);
@@ -102,6 +106,9 @@ namespace BitulaMod
             updateSystem.UpdateAt<PayWageSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<PropertyRenterSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<UtilityFeeSystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<TaxSystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<DeliveryTruckAISystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<DeliveryTruckAISystem.Actions>(SystemUpdatePhase.GameSimulation);
         }
 
         public void OnDispose() {
