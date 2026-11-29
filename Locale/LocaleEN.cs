@@ -54,6 +54,8 @@ namespace BitulaMod.Locale {
                 { m_Setting.GetOptionGroupLocaleID("General"), "General" },
                 { m_Setting.GetOptionTabLocaleID("JobSeeking"), "Job Seeking" },
                 { m_Setting.GetOptionGroupLocaleID("JobSeeking"), "Job Seeking" },
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RealisticStorage)), "Realistic Storage" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.RealisticStorage)), "Adjusts commercial storage capacity according to building size and level. Smaller shops have smaller inventories and purchase goods in more realistic quantities. Industrial companies, warehouses and offices retain their vanilla storage capacities." },
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.RealFinance)),  "Real Company Finances" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.RealFinance)),   "Displays actual company income, expenses and profit in the building information panel instead of vanilla financial estimates. Does not affect other economy panels or the underlying simulation. Office companies retain their vanilla financial calculations." },
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.JobSeekerMilestoneText)), "Population milestone" },
@@ -84,6 +86,8 @@ namespace BitulaMod.Locale {
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.LeisureMaxFailedAttempts)), "Maximum consecutive failed leisure searches per citizen per simulation day when Normal Leisure is enabled." },
                 { m_Setting.GetOptionLabelLocaleID(nameof(Setting.WealthBuildingLeveling)), "Wealth-Based Building Leveling" },
                 { m_Setting.GetOptionDescLocaleID(nameof(Setting.WealthBuildingLeveling)), "Residential buildings level up more slowly when their households are less wealthy. Poor and wretched households cannot improve building condition." },
+                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.MinimumProductionWorkers)), "Minimum production workers" },
+                { m_Setting.GetOptionDescLocaleID(nameof(Setting.MinimumProductionWorkers)), "Speeds up production in very small industrial companies by treating them as if they had at least this many workers. This helps small factories produce and sell goods more frequently without increasing their actual workforce or wages. Companies without workers are unaffected. Set to 1 for vanilla production speed." },
 
                 { "BitulaMod.LIFEPATH_DebugMessage:0", "DEBUG: {LINK_NAME_1}" },
                 { "BitulaMod.LIFEPATH_LINK_DebugMessage", "{0}" },

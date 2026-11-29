@@ -521,9 +521,8 @@ namespace BitulaMode.Override
 												}
 												this.m_BuyingCompanies[deliveredStack.costPayer] = buyingCompany;
 											}
-										}
-										else
-										{
+										} else if (deliveredStack.costPayer != deliveredStack.target) 
+                                            {
                                             if (!this.m_StorageCompanies.HasComponent(deliveredStack.costPayer)) {
                                                 m_CompanyFinance.Get().AddMoney(deliveredStack.costPayer, num, FinanceType.DeliveryIncome, this.m_Resources[deliveredStack.costPayer]);
                                             }

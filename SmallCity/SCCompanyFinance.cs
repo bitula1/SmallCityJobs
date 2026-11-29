@@ -69,11 +69,11 @@ namespace BitulaMod.SmallCity {
             EconomyUtils.AddResources(Resource.Money, isIncome ? amount : -amount, resources);
 
             if (m_RealFinance)
-                AddCost(company, amount, type);
+                AddMoney(company, amount, type);
         }
 
 
-        private void AddCost(Entity company, int amount, FinanceType type = FinanceType.Expenses) {
+        private void AddMoney(Entity company, int amount, FinanceType type = FinanceType.Expenses) {
             if (amount == 0 || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
                 return;
 

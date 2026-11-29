@@ -92,6 +92,11 @@ namespace BitulaMod
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.TaxSystem>().Enabled = false;
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.DeliveryTruckAISystem.Actions>().Enabled = false;
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.DeliveryTruckAISystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Buildings.ResourcesInitializeSystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Citizens.CompanyInitializeSystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.BuyingCompanySystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.ProcessingCompanySystem>().Enabled = false;
+
 
             updateSystem.UpdateAt<CitizenFindJobSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<FindJobSystem>(SystemUpdatePhase.GameSimulation);
@@ -109,6 +114,10 @@ namespace BitulaMod
             updateSystem.UpdateAt<TaxSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<DeliveryTruckAISystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<DeliveryTruckAISystem.Actions>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<BuyingCompanySystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<ProcessingCompanySystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<ResourcesInitializeSystem>(SystemUpdatePhase.Modification5);
+            updateSystem.UpdateAt<BitulaMod.Override.CompanyInitializeSystem>(SystemUpdatePhase.Modification5);
         }
 
         public void OnDispose() {

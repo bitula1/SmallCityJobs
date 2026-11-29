@@ -26,10 +26,11 @@ using UnityEngine;
 using UnityEngine.Scripting;
 using Game;
 using Game.Simulation;
+using BitulaMod.SmallCity;
 
 namespace BitulaMod.Override {
 	// Token: 0x0200158C RID: 5516
-	public partial class ModProcessingCompanySystem : GameSystemBase, IDefaultSerializable, ISerializable, IPostDeserialize
+	public partial class ProcessingCompanySystem : GameSystemBase, IDefaultSerializable, ISerializable, IPostDeserialize
 	{
 		// Token: 0x06006993 RID: 27027 RVA: 0x00397F46 File Offset: 0x00396146
 		public override int GetUpdateInterval(SystemUpdatePhase phase)
@@ -105,9 +106,8 @@ namespace BitulaMod.Override {
 		[Preserve]
 		protected override void OnUpdate()
 		{
-			Mod.log.Info("ModProcessingCompanySystem updating");
 			uint updateFrame = SimulationUtils.GetUpdateFrame(this.m_SimulationSystem.frameIndex, EconomyUtils.kCompanyUpdatesPerDay, 16);
-			ModProcessingCompanySystem.UpdateProcessingJob updateProcessingJob = default(ModProcessingCompanySystem.UpdateProcessingJob);
+			ProcessingCompanySystem.UpdateProcessingJob updateProcessingJob = default(ProcessingCompanySystem.UpdateProcessingJob);
 			updateProcessingJob.m_EntityType = InternalCompilerInterface.GetEntityTypeHandle(ref this.__TypeHandle.__Unity_Entities_Entity_TypeHandle, ref base.CheckedStateRef);
 			updateProcessingJob.m_UpdateFrameType = InternalCompilerInterface.GetSharedComponentTypeHandle<UpdateFrame>(ref this.__TypeHandle.__Game_Simulation_UpdateFrame_SharedComponentTypeHandle, ref base.CheckedStateRef);
 			updateProcessingJob.m_PrefabType = InternalCompilerInterface.GetComponentTypeHandle<PrefabRef>(ref this.__TypeHandle.__Game_Prefabs_PrefabRef_RO_ComponentTypeHandle, ref base.CheckedStateRef);
@@ -132,7 +132,8 @@ namespace BitulaMod.Override {
 			updateProcessingJob.m_ResourcePrefabs = this.m_ResourceSystem.GetPrefabs();
 			updateProcessingJob.m_DeliveryTruckSelectData = this.m_VehicleCapacitySystem.GetDeliveryTruckSelectData();
 			updateProcessingJob.m_ProducedResources = this.m_ProducedResources;
-			JobHandle jobHandle;
+            updateProcessingJob.m_SmallCityCompany = SmallCity<SCCompany>.Create(ref base.CheckedStateRef);
+            JobHandle jobHandle;
 			updateProcessingJob.m_ProductionQueue = this.m_ProductionSpecializationSystem.GetQueue(out jobHandle).AsParallelWriter();
 			updateProcessingJob.m_CommandBuffer = this.m_EndFrameBarrier.CreateCommandBuffer().AsParallelWriter();
 			JobHandle jobHandle2;
@@ -143,7 +144,7 @@ namespace BitulaMod.Override {
 			updateProcessingJob.m_RandomSeed = RandomSeed.Next();
 			updateProcessingJob.m_City = this.m_CitySystem.City;
 			updateProcessingJob.m_UpdateFrameIndex = updateFrame;
-			ModProcessingCompanySystem.UpdateProcessingJob updateProcessingJob2 = updateProcessingJob;
+			ProcessingCompanySystem.UpdateProcessingJob updateProcessingJob2 = updateProcessingJob;
 			base.Dependency = updateProcessingJob2.ScheduleParallel(this.m_CompanyGroup, JobUtils.CombineDependencies(this.m_ProducedResourcesDeps, jobHandle, jobHandle2, jobHandle3, base.Dependency));
 			this.m_EndFrameBarrier.AddJobHandleForProducer(base.Dependency);
 			this.m_ResourceSystem.AddPrefabsReader(base.Dependency);
@@ -226,7 +227,7 @@ namespace BitulaMod.Override {
 
 		// Token: 0x0600699F RID: 27039 RVA: 0x00006FBB File Offset: 0x000051BB
 		[Preserve]
-		public ModProcessingCompanySystem()
+		public ProcessingCompanySystem()
 		{
 		}
 
@@ -273,7 +274,7 @@ namespace BitulaMod.Override {
 		private JobHandle m_ProducedResourcesDeps;
 
 		// Token: 0x04009C2A RID: 39978
-		private ModProcessingCompanySystem.TypeHandle __TypeHandle;
+		private ProcessingCompanySystem.TypeHandle __TypeHandle;
 
 		// Token: 0x04009C2B RID: 39979
 		private EntityQuery __query_1038562633_0;
@@ -282,8 +283,9 @@ namespace BitulaMod.Override {
 		[BurstCompile]
 		private struct UpdateProcessingJob : IJobChunk
 		{
-			// Token: 0x060069A0 RID: 27040 RVA: 0x0039CE20 File Offset: 0x0039B020
-			public unsafe void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            // Token: 0x060069A0 RID: 27040 RVA: 0x0039CE20 File Offset: 0x0039B020
+            public SmallCity<SCCompany> m_SmallCityCompany;
+            public unsafe void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
 			{
 				if (chunk.GetSharedComponent<UpdateFrame>(this.m_UpdateFrameType).m_Index != this.m_UpdateFrameIndex)
 				{
@@ -332,8 +334,13 @@ namespace BitulaMod.Override {
 							flag3 = true;
 						}
 						int companyProductionPerDay = EconomyUtils.GetCompanyProductionPerDay(num, !flag, bufferAccessor2[i], industrialProcessData, this.m_ResourcePrefabs, ref this.m_ResourceDatas, ref this.m_Citizens, ref this.m_EconomyParameters, serviceAvailable, serviceCompanyData);
-						int num2 = MathUtils.RoundToIntRandom(ref random, 1f * (float)companyProductionPerDay / (float)EconomyUtils.kCompanyUpdatesPerDay);
-						ResourceStack input = industrialProcessData.m_Input1;
+                        if (!flag2) {
+                            int workerCount = bufferAccessor2[i].Length;
+                            companyProductionPerDay = m_SmallCityCompany.Get().AdjustProduction(companyProductionPerDay, workerCount);                            
+                        }
+                        int num2 = MathUtils.RoundToIntRandom(ref random, 1f * (float)companyProductionPerDay / (float)EconomyUtils.kCompanyUpdatesPerDay);
+                        int requestedProduction = num2;
+                        ResourceStack input = industrialProcessData.m_Input1;
 						ResourceStack input2 = industrialProcessData.m_Input2;
 						ResourceStack output = industrialProcessData.m_Output;
 						if (input.m_Resource != output.m_Resource || input2.m_Resource != Resource.NoResource || input.m_Amount != output.m_Amount)
@@ -354,11 +361,12 @@ namespace BitulaMod.Override {
 								num4 = (float)input2.m_Amount * 1f / (float)output.m_Amount;
 								num2 = math.min(num2, (int)((float)resources2 / num4));
 							}
-							if (flag3)
-							{
-                                BuildingUtils.SetEfficiencyFactor(dynamicBuffer4, EfficiencyFactor.LackResources, (float)((num2 == 0) ? 0 : 1));
+                            if (flag3) {
+                                if (flag2 || requestedProduction > 0) {
+                                    BuildingUtils.SetEfficiencyFactor(dynamicBuffer4, EfficiencyFactor.LackResources, num2 == 0 ? 0f : 1f);
+                                }
                             }
-							int num11;
+                            int num11;
 							if ((float)num2 > 0f)
 							{
 								int num7 = 0;

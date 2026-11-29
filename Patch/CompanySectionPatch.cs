@@ -2,6 +2,7 @@
 using BitulaMod.Components;
 using BitulaMod.Config;
 using Game.Buildings;
+using Game.Economy;
 using Game.Simulation;
 using HarmonyLib;
 using Unity.Collections;
@@ -51,6 +52,9 @@ namespace BitulaMod.Patches {
                     : 0L;
 
                 ___m_Results[i] = (int)Math.Min(Math.Max(finance[type], minimum), int.MaxValue);
+            }
+            if (em.HasBuffer<Resources>(company)) {
+                ___m_Results[(int)FinanceType.Worth] = EconomyUtils.GetResources(Resource.Money, em.GetBuffer<Resources>(company, true));
             }
         }
     }

@@ -20,9 +20,9 @@ namespace BitulaMod
 
 
 
-        public int JobSeekerMilestone = 500;
+        public int JobSeekerMilestone = 10000;
 
-        private string m_JobSeekerMilestoneText = "500";
+        private string m_JobSeekerMilestoneText = "10000";
 
         [SettingsUISection("General", "General")]
         [SettingsUITextInput]
@@ -44,6 +44,8 @@ namespace BitulaMod
 
         [SettingsUISection("General", "General")]
         public bool RealFinance { get; set; } = true;
+        [SettingsUISection("General", "General")]
+        public bool RealisticStorage { get; set; } = true;
 
         [SettingsUISection("JobSeeking", "JobSeeking")]
         public bool PrioritizeAdultEmployment { get; set; } = true;
@@ -138,9 +140,13 @@ namespace BitulaMod
         [SettingsUISection("General", "General")]
         public bool WealthBuildingLeveling { get; set; } = true;
 
+        [SettingsUISection("General")]
+        [SettingsUISlider(min = 1, max = 10, step = 1)]
+        public int MinimumProductionWorkers { get; set; } = 5;
+
         public override void SetDefaults()
         {
-            JobSeekerMilestoneText = "500";
+            JobSeekerMilestoneText = "10000";
             JobSeekerFailureIncrement = 10;
             PrioritizeAdultEmployment = true;
             AcceptLowerJobs = true;
@@ -155,6 +161,7 @@ namespace BitulaMod
             VillageProgression = true;
             WealthBuildingLeveling = true;
             RealFinance = true;
+            RealisticStorage = true;
 
             NormalLeisure = true;
             NormalLeisureMin = 5;
@@ -169,6 +176,8 @@ namespace BitulaMod
             ShoppingIntervalMax = 60;
             ShoppingMaxFailedAttempts = 3;
             LeisureMaxFailedAttempts = 3;
+
+            MinimumProductionWorkers = 5;
         }
     }
 }
