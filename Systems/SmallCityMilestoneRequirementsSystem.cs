@@ -62,11 +62,11 @@ namespace BitulaMod.Systems {
                     done &= milestones.Get().LockRequirementTo<MilestonePrefab, BuildingPrefab>("Milestone 1", "Aquaculture Area Placeholder - Land");
 
                     //Parks and recreation
-                    done &= milestones.Get().AddUnlockRequirementToAll<MilestonePrefab, ServicePrefab>("Milestone 4", "Parks & Recreation");
-                    done &= milestones.Get().UnlockRequirementTo<MilestonePrefab, BuildingPrefab>("Milestone 4", "PocketPark01");
-                    done &= milestones.Get().UnlockRequirementTo<MilestonePrefab, BuildingPrefab>("Milestone 4", "PocketPark02");
-                    done &= milestones.Get().UnlockRequirementTo<MilestonePrefab, BuildingPrefab>("Milestone 4", "PocketPark04");
-                    done &= milestones.Get().MoveRequirementTo<ServicePrefab, MilestonePrefab>("Parks & Recreation", "Tiny Hamlet", "Milestone 4");
+                    done &= milestones.Get().AddUnlockRequirementToAll<MilestonePrefab, ServicePrefab>("Milestone 2", "Parks & Recreation");
+                    done &= milestones.Get().UnlockRequirementTo<MilestonePrefab, BuildingPrefab>("Milestone 2", "PocketPark01");
+                    done &= milestones.Get().UnlockRequirementTo<MilestonePrefab, BuildingPrefab>("Milestone 2", "PocketPark02");
+                    done &= milestones.Get().UnlockRequirementTo<MilestonePrefab, BuildingPrefab>("Milestone 2", "PocketPark04");
+                    done &= milestones.Get().MoveRequirementTo<ServicePrefab, MilestonePrefab>("Parks & Recreation", "Tiny Hamlet", "Milestone 2");
                     done &= milestones.Get().MoveRequirementTo<BuildingPrefab, ServicePrefab>("PocketPark01", "Tiny Hamlet", "Parks & Recreation");
                     done &= milestones.Get().MoveRequirementTo<BuildingPrefab, DevTreeNodePrefab>("PocketPark01", "Tiny Hamlet", "BasicParks&RecreationNode");
                     done &= milestones.Get().MoveRequirementTo<BuildingPrefab, ServicePrefab>("PocketPark02", "Tiny Hamlet", "Parks & Recreation");

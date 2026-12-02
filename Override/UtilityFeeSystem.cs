@@ -158,7 +158,9 @@ namespace BitualaMod.Override
 					chargeGarbageFeeJob.m_DistrictModifiers = InternalCompilerInterface.GetBufferLookup<DistrictModifier>(ref this.__TypeHandle.__Game_Areas_DistrictModifier_RO_BufferLookup,ref base.CheckedStateRef);
 					chargeGarbageFeeJob.m_CityModifiers = InternalCompilerInterface.GetBufferLookup<CityModifier>(ref this.__TypeHandle.__Game_City_CityModifier_RO_BufferLookup,ref base.CheckedStateRef);
 					chargeGarbageFeeJob.m_Fees = InternalCompilerInterface.GetBufferLookup<ServiceFee>(ref this.__TypeHandle.__Game_City_ServiceFee_RO_BufferLookup,ref base.CheckedStateRef);
-					chargeGarbageFeeJob.m_City = this.m_CitySystem.City;
+                    chargeGarbageFeeJob.m_CurrentOverlayDistrictType = base.GetComponentTypeHandle<CurrentOverlayDistrict>(true);
+                    chargeGarbageFeeJob.m_OverlayDistrictContext = OverlayDistrictContext.Create(this);
+                    chargeGarbageFeeJob.m_City = this.m_CitySystem.City;
 					chargeGarbageFeeJob.m_UpdateFrameIndex = updateFrame;
 					chargeGarbageFeeJob.m_RandomSeed = RandomSeed.Next();
 					chargeGarbageFeeJob.m_GarbageParameters = garbageParameterData;
@@ -338,6 +340,7 @@ namespace BitualaMod.Override
 		{
             // Token: 0x060074D5 RID: 29909 RVA: 0x0041EB5C File Offset: 0x0041CD5C
             public SmallCity<SCCompanyFinance> m_SmallCityFinance;
+            public OverlayDistrictContext m_OverlayDistrictContext;
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
 			{
 				if (chunk.GetSharedComponent<UpdateFrame>(this.m_UpdateFrameType).m_Index != this.m_UpdateFrameIndex)
@@ -349,7 +352,8 @@ namespace BitualaMod.Override
 				NativeArray<CurrentDistrict> nativeArray2 = chunk.GetNativeArray<CurrentDistrict>(ref this.m_CurrentDistrictType);
 				BufferAccessor<InstalledUpgrade> bufferAccessor2 = chunk.GetBufferAccessor<InstalledUpgrade>(ref this.m_InstalledUpgradeType);
 				DynamicBuffer<CityModifier> dynamicBuffer = this.m_CityModifiers[this.m_City];
-				float fee = ServiceFeeSystem.GetFee(PlayerResource.Garbage, this.m_Fees[this.m_City]);
+                NativeArray<CurrentOverlayDistrict> overlayDistricts = chunk.GetNativeArray(ref this.m_CurrentOverlayDistrictType);
+                float fee = ServiceFeeSystem.GetFee(PlayerResource.Garbage, this.m_Fees[this.m_City]);
 				float num = 0f;
 				float num2 = 0f;
 				Unity.Mathematics.Random random = this.m_RandomSeed.GetRandom(unfilteredChunkIndex);
@@ -367,8 +371,9 @@ namespace BitualaMod.Override
 							UpgradeUtils.CombineStats<ConsumptionData>(ref consumptionData, bufferAccessor2[i], ref this.m_Prefabs, ref this.m_ConsumptionDatas);
 						}
 						CurrentDistrict currentDistrict = ((nativeArray2.Length > 0) ? nativeArray2[i] : default(CurrentDistrict));
-						GarbageAccumulationSystem.GetGarbageAccumulation(entity, prefab, ref consumptionData, currentDistrict, dynamicBuffer, this.m_Citizens, this.m_SpawnableDatas, this.m_ZoneDatas, this.m_HomelessHousehold, this.m_HouseholdCitizens, this.m_Renters, this.m_Employees, this.m_Students, this.m_Occupants, this.m_Patients, this.m_DistrictModifiers, ref this.m_GarbageParameters);
-						float num3 = consumptionData.m_GarbageAccumulation / 128f;
+                        CurrentOverlayDistrict currentOverlayDistrict = overlayDistricts.Length > 0 ? overlayDistricts[i] : default(CurrentOverlayDistrict);
+                        GarbageAccumulationSystem.GetGarbageAccumulation(entity, prefab, ref consumptionData, currentDistrict, currentOverlayDistrict, dynamicBuffer, this.m_Citizens, this.m_SpawnableDatas, this.m_ZoneDatas, this.m_HomelessHousehold, this.m_HouseholdCitizens, this.m_Renters, this.m_Employees, this.m_Students, this.m_Occupants, this.m_Patients, this.m_DistrictModifiers, ref this.m_GarbageParameters, in this.m_OverlayDistrictContext);
+                        float num3 = consumptionData.m_GarbageAccumulation / 128f;
 						if (num3 > 0f)
 						{
 							float num4 = num3 * fee;
@@ -453,9 +458,11 @@ namespace BitualaMod.Override
 			// Token: 0x0400B763 RID: 46947
 			[ReadOnly]
 			public ComponentTypeHandle<CurrentDistrict> m_CurrentDistrictType;
+            [ReadOnly]
+            public ComponentTypeHandle<CurrentOverlayDistrict> m_CurrentOverlayDistrictType;
 
-			// Token: 0x0400B764 RID: 46948
-			[ReadOnly]
+            // Token: 0x0400B764 RID: 46948
+            [ReadOnly]
 			public BufferTypeHandle<InstalledUpgrade> m_InstalledUpgradeType;
 
 			// Token: 0x0400B765 RID: 46949
