@@ -29,6 +29,8 @@ namespace BitulaMod.SmallCity {
         private ComponentLookup<BuildingData> m_Buildings;
         [ReadOnly]
         private ComponentLookup<WorkProvider> m_WorkProviders;
+        [ReadOnly]
+        private ComponentLookup<ServiceCompanyData> m_ServiceCompanyDatas;
 
         private bool m_RealisticStorage;
         private const int kFullStorageWorkers = 15;
@@ -42,7 +44,8 @@ namespace BitulaMod.SmallCity {
                 m_SpawnableBuildings = state.GetComponentLookup<SpawnableBuildingData>(true),
                 m_Buildings = state.GetComponentLookup<BuildingData>(true),
                 m_RealisticStorage = Mod.Settings.RealisticStorage,
-                m_WorkProviders = state.GetComponentLookup<WorkProvider>(true)
+                m_WorkProviders = state.GetComponentLookup<WorkProvider>(true),
+                m_ServiceCompanyDatas = state.GetComponentLookup<ServiceCompanyData>(true)
             };
         }
 
@@ -54,11 +57,23 @@ namespace BitulaMod.SmallCity {
             m_SpawnableBuildings.Update(ref state);
             m_Buildings.Update(ref state);
             m_WorkProviders.Update(ref state);
+            m_ServiceCompanyDatas.Update(ref state);
             m_RealisticStorage = Mod.Settings.RealisticStorage;
         }
 
         public bool IsCommercial(Entity company) {
             return m_ServiceAvailable.HasComponent(company);
+        }
+
+        public bool TryGetServiceConsuming(Entity company, out int serviceConsuming) {
+            serviceConsuming = 0;
+
+            if (!m_Prefabs.TryGetComponent(company, out PrefabRef prefab) ||
+                !m_ServiceCompanyDatas.TryGetComponent(prefab.m_Prefab, out ServiceCompanyData serviceCompanyData))
+                return false;
+
+            serviceConsuming = serviceCompanyData.m_ServiceConsuming;
+            return true;
         }
 
         public int GetStorageLimit(Entity company) {

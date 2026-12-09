@@ -26,6 +26,9 @@ namespace BitulaMod.Locale {
             indexCounts["BitulaMod.LIFEPATH_FoundLeisureAt"] = 1;
             indexCounts["BitulaMod.LIFEPATH_LeisureNoPath"] = 1;
             indexCounts["BitulaMod.LIFEPATH_LeisureTryEnd"] = 3;
+            indexCounts["BitulaMod.LIFEPATH_NoZoo"] = 3;
+            indexCounts["BitulaMod.LIFEPATH_NoAmusementPark"] = 3;
+            indexCounts["BitulaMod.LIFEPATH_NoNatureReserve"] = 3;
 
             return new Dictionary<string, string> {
                 { m_Setting.GetOptionTabLocaleID("LeisureSeeking"), "Leisure Seeking" },
@@ -76,6 +79,15 @@ namespace BitulaMod.Locale {
                 { "BitulaMod.LIFEPATH_LeisureTryEnd:0", "I tried to find something fun to do. At this point, doing nothing is starting to sound pretty good." },
                 { "BitulaMod.LIFEPATH_LeisureTryEnd:1", "I've spent enough of my free time looking for something to do with it. I'll try again tomorrow." },
                 { "BitulaMod.LIFEPATH_LeisureTryEnd:2", "Well, that was a tour of places I couldn't get into. I think I'll call it a day." },
+                { "BitulaMod.LIFEPATH_NoZoo:0", "I was hoping to see some exotic animals today, but there isn't a zoo anywhere nearby." },
+                { "BitulaMod.LIFEPATH_NoZoo:1", "A day watching monkeys and elephants sounded lovely, but the only wildlife around here seems to be pigeons." },
+                { "BitulaMod.LIFEPATH_NoZoo:2", "I fancied a little safari adventure, but apparently our city hasn't gone wild yet." },
+                { "BitulaMod.LIFEPATH_NoAmusementPark:0", "I was in the mood for roller coasters and cotton candy, but there wasn't an amusement park to be found." },
+                { "BitulaMod.LIFEPATH_NoAmusementPark:1", "I wanted a little excitement today, but it seems the biggest thrill around here is crossing the road." },
+                { "BitulaMod.LIFEPATH_NoAmusementPark:2", "A spin on a Ferris wheel would have brightened my day, but I'll have to keep my feet on the ground for now." },
+                { "BitulaMod.LIFEPATH_NoNatureReserve:0", "I wanted to escape into the wilderness today, but there isn't a nature reserve anywhere nearby." },
+                { "BitulaMod.LIFEPATH_NoNatureReserve:1", "A peaceful walk among wildflowers and birds would have been lovely, but untouched nature seems rather scarce around here." },
+                { "BitulaMod.LIFEPATH_NoNatureReserve:2", "I felt like reconnecting with nature today, but the closest thing to wilderness I could find was an overgrown roadside." },
             };
         }
 

@@ -2,6 +2,7 @@
 using BitulaMod.Override;
 using Game.Agents;
 using Game.Citizens;
+using Game.Companies;
 using Game.Economy;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -19,6 +20,7 @@ namespace BitulaMod.SmallCity {
         private int m_LeisureMaxFailedAttempts;
         private SCInfo<SCHouseholdInfo> m_Household;
         private SCInfo<SCLeisureInfo> m_LeisureInfo;
+        private SCInfo<SCCompanyInfo> m_Company;
         private SCCommon m_Common;
         private ComponentLookup<CmpDesiredLeisureType> m_DesiredLeisureTypes;
         private ComponentLookup<CmpDesiredProviderFound> m_DesiredProviderFound;
@@ -51,7 +53,8 @@ namespace BitulaMod.SmallCity {
                 m_LeisureStarts = state.GetComponentLookup<CmpLeisureStart>(true),
                 m_LeisureAttempts = state.GetComponentLookup<CmpLeisureAttempts>(true),
                 m_Household = SCInfo<SCHouseholdInfo>.Create(ref state),
-                m_LeisureInfo = SCInfo<SCLeisureInfo>.Create(ref state)
+                m_LeisureInfo = SCInfo<SCLeisureInfo>.Create(ref state),
+                m_Company = SCInfo<SCCompanyInfo>.Create(ref state)
             };
         }
 
@@ -122,17 +125,25 @@ namespace BitulaMod.SmallCity {
             ).NextInt(100);
             bool result = attemptActive || roll < chance;
             if (result) {
-                SetAttemptActive(citizen, true);
-                m_Common.SetEventToWatch(CustomEventType.NoCityIndoors);
-                m_Common.SetEventToWatch(CustomEventType.NoEntertainment);
-                m_Common.SetEventToWatch(CustomEventType.NoCityPark);
-                m_Common.SetEventToWatch(CustomEventType.NoMeals);
-                m_Common.SetEventToWatch(CustomEventType.NoCommercial);
-                m_Common.SetEventToWatch(CustomEventType.NoCityBeach);
-                m_Common.SetHint(EventHint.CounterWatchEvent);
-                m_Common.SetHint(EventHint.DirectPreviousMessage);
-                m_Common.SetWatchHint(EventHint.WatchEvent);
-                m_Common.Send(citizen, CustomEventType.DoLeisure);
+                if (result) {
+                    SetAttemptActive(citizen, true);
+                    m_Common.SetEventToWatch(CustomEventType.NoCityIndoors);
+                    m_Common.SetEventToWatch(CustomEventType.NoEntertainment);
+                    m_Common.SetEventToWatch(CustomEventType.NoCityPark);
+                    m_Common.SetEventToWatch(CustomEventType.NoMeals);
+                    m_Common.SetEventToWatch(CustomEventType.NoCommercial);
+                    m_Common.SetEventToWatch(CustomEventType.NoCityBeach);
+                    m_Common.SetEventToWatch(CustomEventType.NoLeisureProvider);
+                    m_Common.SetEventToWatch(CustomEventType.ServiceFull);
+                    m_Common.SetEventToWatch(CustomEventType.LeisureNoPath);
+                    m_Common.SetEventToWatch(CustomEventType.NoZoo);
+                    m_Common.SetEventToWatch(CustomEventType.NoAmusementPark);
+                    m_Common.SetEventToWatch(CustomEventType.NoNatureReserve);
+                    m_Common.SetHint(EventHint.CounterWatchEvent);
+                    m_Common.SetHint(EventHint.DirectPreviousMessage);
+                    m_Common.SetWatchHint(EventHint.WatchEvent);
+                    m_Common.Send(citizen, CustomEventType.DoLeisure);
+                }
             } else {
                 m_Common.SetHint(EventHint.SendThenWatchEvent);
                 m_Common.SetEventToWatch(CustomEventType.DoLeisure);
@@ -141,9 +152,29 @@ namespace BitulaMod.SmallCity {
             return result;
         }
 
+        public bool TryGetNormalServiceUse(Entity citizen, Entity company, out int serviceUse) {
+            serviceUse = 0;
+
+            if (!UsesNormalLeisure(citizen) ||
+                !m_Company.Get().TryGetServiceConsuming(company, out int serviceConsuming))
+                return false;
+
+            serviceUse = math.max((int)(serviceConsuming / 5f), 1);
+            return true;
+        }
+
+        public float GetLeisureIncomeWeight(Entity citizen, int disposableIncome, int affluenceIncome, float threshold) {
+            if (UsesNormalLeisure(citizen))
+                return 1f;
+
+            return math.smoothstep(threshold, 1f,
+                math.max(0.01f, (float)disposableIncome / affluenceIncome));
+        }
+
         public bool PrintLeisureIssue(Entity citizen, LeisureType desired) {
             if (desired == LeisureType.Count)
                 return false;
+            m_Common.SetWatchHint(EventHint.CounterWatchEvent);
             m_Common.SetHint(EventHint.CanRepeat);
             if (GetDesiredProviderFound(citizen)) {
                 if (!GetAvailableProviderFound(citizen))
@@ -155,32 +186,38 @@ namespace BitulaMod.SmallCity {
 
             switch (desired) {
                 case LeisureType.Meals:
-                    m_Common.SetWatchHint(EventHint.CounterWatchEvent);
                     m_Common.Send(citizen, CustomEventType.NoMeals);
                     break;
                 case LeisureType.CityPark:
-                    m_Common.SetWatchHint(EventHint.CounterWatchEvent);
+                case LeisureType.CityPark2:
                     m_Common.Send(citizen, CustomEventType.NoCityPark);
                     break;
                 case LeisureType.CityIndoors:
-                    m_Common.SetWatchHint(EventHint.CounterWatchEvent);
                     m_Common.Send(citizen, CustomEventType.NoCityIndoors);
                     break;
                 case LeisureType.Entertainment:
-                    m_Common.SetWatchHint(EventHint.CounterWatchEvent);
                     m_Common.Send(citizen, CustomEventType.NoEntertainment);
                     break;
                 case LeisureType.Commercial:
-                    m_Common.SetWatchHint(EventHint.CounterWatchEvent);
                     m_Common.Send(citizen, CustomEventType.NoCommercial);
                     break;
                 case LeisureType.CityBeach:
-                    m_Common.SetWatchHint(EventHint.CounterWatchEvent);
                     m_Common.Send(citizen, CustomEventType.NoCityBeach);
+                    break;
+                case LeisureType.Zoo:
+                    m_Common.Send(citizen, CustomEventType.NoZoo);
+                    break;
+                case LeisureType.AmusementPark:
+                    m_Common.Send(citizen, CustomEventType.NoAmusementPark);
+                    break;
+                case LeisureType.NatureReserve:
+                    m_Common.Send(citizen, CustomEventType.NoNatureReserve);
                     break;
 
                 default:
                     m_Common.Send(citizen, CustomEventType.NoLeisureProvider);
+                    //m_Common.AddParameter($"LeisureType: {(int)desired}");
+                    //m_Common.Send(citizen, CustomEventType.DebugMessage);
                     break;
             }
             return true;

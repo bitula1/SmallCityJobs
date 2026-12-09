@@ -42,6 +42,9 @@
         NoShoppingNeed = 137,
         ShoppingTryEnd = 138,
         LeisureTryEnd = 139,
+        NoZoo = 140,
+        NoAmusementPark = 141,
+        NoNatureReserve = 142,
         DebugMessage = 200,
     }
 }

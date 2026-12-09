@@ -758,16 +758,19 @@ namespace BitulaMod.Override
 						m_Citizen = entity,
 						m_Provider = providerEntity
 					};
-					if (this.m_ServiceAvailables.HasComponent(providerEntity))
-					{
-						VisitLocationContext visitLocationContext = this.BuildVisitLocationContext();
-						float num;
-						if (LeisureUtils.TryGetServiceUsePerDay(providerEntity, prefab, in this.m_LeisureConfig, ref visitLocationContext, ref this.m_ServiceUseContext, out num))
-						{
-							leisureEvent.m_ServiceUse = MathUtils.RoundToIntRandom(ref random, num / LeisureSystem.GetCitizenUpdatesPerDay());
-						}
-					}
-					if (!m_SmallCityLeisure.Get().IsEndOfSpending(entity)) {
+                    if (this.m_ServiceAvailables.HasComponent(providerEntity)) {
+                        if (m_SmallCityLeisure.Get().TryGetNormalServiceUse(entity, providerEntity, out int serviceUse)) {
+                            leisureEvent.m_ServiceUse = serviceUse;
+                        } else {
+                            VisitLocationContext visitLocationContext = this.BuildVisitLocationContext();
+                            float num;
+
+                            if (LeisureUtils.TryGetServiceUsePerDay(providerEntity, prefab, in this.m_LeisureConfig, ref visitLocationContext, ref this.m_ServiceUseContext, out num)) {
+                                leisureEvent.m_ServiceUse = MathUtils.RoundToIntRandom(ref random, num / LeisureSystem.GetCitizenUpdatesPerDay());
+                            }
+                        }
+                    }
+                    if (!m_SmallCityLeisure.Get().IsEndOfSpending(entity)) {
                         this.m_LeisureQueue.Enqueue(leisureEvent);
                     }
                     m_SmallCityLeisure.Get().ResetAttempts(entity);
@@ -909,8 +912,7 @@ namespace BitulaMod.Override
 				}
 				return LeisureUtils.GetRequiredStayRounds(in this.m_LeisureConfig, this.GetVenueValue(destination), leisureCounter) * this.m_LeisureConfig.m_VisitDuration;
 			}
-			private float GetWeight(LeisureType type, int disposableIncome, int affluenceIncome, CitizenAge age)
-			{
+            private float GetWeight(Entity citizen, LeisureType type, int disposableIncome, int affluenceIncome, CitizenAge age) {
 				float num = 1f;
 				float num2;
 				float num3;
@@ -1057,10 +1059,9 @@ namespace BitulaMod.Override
 				num4 = 0f;
 				num = 0f;
 				IL_026D:
-				return num4 * num * num2 * math.smoothstep(num3, 1f, math.max(0.01f, (float)disposableIncome / (float)affluenceIncome));
-			}
-			private LeisureType SelectLeisureType(Entity household, bool tourist, Citizen citizenData, ref Unity.Mathematics.Random random, bool trace, ref LeisureSearchInfo searchInfo)
-			{
+                return num4 * num * num2 * m_SmallCityLeisure.Get().GetLeisureIncomeWeight(citizen, disposableIncome, affluenceIncome, num3);
+            }
+            private LeisureType SelectLeisureType(Entity citizen, Entity household, bool tourist, Citizen citizenData, ref Unity.Mathematics.Random random, bool trace, ref LeisureSearchInfo searchInfo) {
 				if (tourist)
 				{
 					float num = random.NextFloat();
@@ -1094,8 +1095,8 @@ namespace BitulaMod.Override
 					FixedList128Bytes<float> fixedList128Bytes = default(FixedList128Bytes<float>);
 					for (int i = 0; i < 15; i++)
 					{
-						float weight = this.GetWeight((LeisureType)i, num3, num4, age);
-						fixedList128Bytes.Add(in weight);
+                        float weight = this.GetWeight(citizen, (LeisureType)i, num3, num4, age);
+                        fixedList128Bytes.Add(in weight);
 					}
 					searchInfo.m_IncomeRatio = (float)num3 / (float)num4;
 					searchInfo.m_TypeSource = LeisureTypeSource.Weighted;
@@ -1109,8 +1110,7 @@ namespace BitulaMod.Override
 				searchInfo.m_TypeSource = LeisureTypeSource.Failed;
 				return LeisureType.Count;
 			}
-			private LeisureType SelectAmenityLeisureType(Entity household, bool tourist, Citizen citizenData, ref Unity.Mathematics.Random random, bool trace, ref LeisureSearchInfo searchInfo)
-			{
+            private LeisureType SelectAmenityLeisureType(Entity citizen, Entity household, bool tourist, Citizen citizenData, ref Unity.Mathematics.Random random, bool trace, ref LeisureSearchInfo searchInfo) {
 				searchInfo.m_TypeSource = LeisureTypeSource.AmenityInDistrict;
 				int num;
 				int num2;
@@ -1120,8 +1120,8 @@ namespace BitulaMod.Override
 					FixedList128Bytes<float> fixedList128Bytes = default(FixedList128Bytes<float>);
 					for (int i = 0; i < 15; i++)
 					{
-						float num3 = (LeisureUtils.IsAmenityLeisureType((LeisureType)i) ? this.GetWeight((LeisureType)i, num, num2, age) : 0f);
-						fixedList128Bytes.Add(in num3);
+                        float num3 = LeisureUtils.IsAmenityLeisureType((LeisureType)i) ? this.GetWeight(citizen, (LeisureType)i, num, num2, age) : 0f;
+                        fixedList128Bytes.Add(in num3);
 					}
 					searchInfo.m_IncomeRatio = (float)num / (float)num2;
 					LeisureType leisureType = LeisureSystem.LeisureJob.RollLeisureType(in fixedList128Bytes, ref random, trace, ref searchInfo);
@@ -1132,8 +1132,7 @@ namespace BitulaMod.Override
 				}
 				return LeisureType.Amenities;
 			}
-			private LeisureType SelectDistrictLeisureType(Entity household, bool tourist, Citizen citizenData, ref Unity.Mathematics.Random random, bool trace, ref LeisureSearchInfo searchInfo)
-			{
+            private LeisureType SelectDistrictLeisureType(Entity citizen, Entity household, bool tourist, Citizen citizenData, ref Unity.Mathematics.Random random, bool trace, ref LeisureSearchInfo searchInfo) {
 				searchInfo.m_TypeSource = LeisureTypeSource.InDistrict;
 				int num;
 				int num2;
@@ -1146,8 +1145,8 @@ namespace BitulaMod.Override
 					for (int i = 0; i < 15; i++)
 					{
 						LeisureType leisureType = (LeisureType)i;
-						float num5 = ((LeisureUtils.IsMeetingLeisureType(leisureType) || LeisureUtils.IsAmenityLeisureType(leisureType)) ? 0f : this.GetWeight(leisureType, num, num2, age));
-						fixedList128Bytes.Add(in num5);
+                        float num5 = (LeisureUtils.IsMeetingLeisureType(leisureType) || LeisureUtils.IsAmenityLeisureType(leisureType))  ? 0f : this.GetWeight(citizen, leisureType, num, num2, age);
+                        fixedList128Bytes.Add(in num5);
 						if (num5 > 0f && !LeisureUtils.IsLeisureDistrictType(leisureType))
 						{
 							num3 += num5;
@@ -1223,8 +1222,7 @@ namespace BitulaMod.Override
 				}
 				return LeisureType.Count;
 			}
-			private LeisureType GetLeisureType(int chunkIndex, Entity areaVisitorEntity, Entity household, bool tourist, Citizen citizenData, ref Unity.Mathematics.Random random, bool trace, ref LeisureSearchInfo searchInfo)
-			{
+            private LeisureType GetLeisureType(Entity citizen, int chunkIndex, Entity areaVisitorEntity, Entity household, bool tourist, Citizen citizenData, ref Unity.Mathematics.Random random, bool trace, ref LeisureSearchInfo searchInfo) {
 				LeisureState leisureState = default(LeisureState);
 				if (areaVisitorEntity != Entity.Null)
 				{
@@ -1236,14 +1234,14 @@ namespace BitulaMod.Override
 				{
 					leisureState.m_VisitAmenities = true;
 					this.m_CommandBuffer.SetComponent<LeisureState>(chunkIndex, areaVisitorEntity, leisureState);
-					return this.SelectAmenityLeisureType(household, tourist, citizenData, ref random, trace, ref searchInfo);
-				}
+                    return this.SelectAmenityLeisureType(citizen, household, tourist, citizenData, ref random, trace, ref searchInfo);
+                }
 				if (flag)
 				{
-					return this.SelectDistrictLeisureType(household, tourist, citizenData, ref random, trace, ref searchInfo);
-				}
-				return this.SelectLeisureType(household, tourist, citizenData, ref random, trace, ref searchInfo);
-			}
+                    return this.SelectDistrictLeisureType(citizen, household, tourist, citizenData, ref random, trace, ref searchInfo);
+                }
+                return this.SelectLeisureType(citizen, household, tourist, citizenData, ref random, trace, ref searchInfo);
+            }
 			private void FindLeisure(int chunkIndex, Entity citizen, Entity household, Citizen citizenData, Entity areaVisitorEntity, in Leisure leisure, ref Unity.Mathematics.Random random, bool tourist)
 			{
 				bool flag = this.m_LeisureSearchInfos.HasComponent(citizen);
@@ -1251,8 +1249,8 @@ namespace BitulaMod.Override
 				{
 					m_SearchFrame = this.m_SimulationFrame
 				};
-				LeisureType leisureType = this.GetLeisureType(chunkIndex, areaVisitorEntity, household, tourist, citizenData, ref random, flag, ref leisureSearchInfo);
-				leisureSearchInfo.m_Type = leisureType;
+                LeisureType leisureType = this.GetLeisureType(citizen, chunkIndex, areaVisitorEntity, household, tourist, citizenData, ref random, flag, ref leisureSearchInfo);
+                leisureSearchInfo.m_Type = leisureType;
                 // The 1.7 leisure counter ranges from 0 to 15 rather than 0 to 255.
                 byte desire = (byte)(1 + math.clamp((15 - citizenData.GetLeisureCounter()) * 5 / 16, 0, 4));
                 m_SmallCityLeisure.Get().SetDesiredLeisureType(citizen, leisureType, desire);
