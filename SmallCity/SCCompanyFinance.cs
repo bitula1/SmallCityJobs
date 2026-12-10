@@ -38,7 +38,7 @@ namespace BitulaMod.SmallCity {
             if (!m_RealFinance || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
                 return 0;
 
-            if (finance.m_Day != m_Common.GetDay())
+            if (finance.m_Day != m_Common.GetCalendarDay())
                 return 0;
 
             return finance[FinanceType.ShoppingIncome] + finance[FinanceType.LeisureIncome] + finance[FinanceType.DeliveryIncome];
@@ -49,14 +49,14 @@ namespace BitulaMod.SmallCity {
             if (!m_RealFinance || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
                 return 0;
 
-            return finance.m_Day == m_Common.GetDay() ? finance[FinanceType.Expenses] : 0;
+            return finance.m_Day == m_Common.GetCalendarDay() ? finance[FinanceType.Expenses] : 0;
         }
 
         public void AddExpense(Entity company, int amount) {
             if (!m_RealFinance || amount <= 0 || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
                 return;
 
-            RollDay(ref finance, m_Common.GetDay());
+            RollDay(ref finance, m_Common.GetCalendarDay());
 
             finance[FinanceType.Expenses] += amount;
             m_CompanyFinances[company] = finance;
@@ -77,7 +77,7 @@ namespace BitulaMod.SmallCity {
             if (amount == 0 || !m_CompanyFinances.TryGetComponent(company, out CmpCompanyFinance finance))
                 return;
 
-            RollDay(ref finance, m_Common.GetDay());
+            RollDay(ref finance, m_Common.GetCalendarDay());
 
             finance[type] += amount;
 
@@ -119,7 +119,7 @@ namespace BitulaMod.SmallCity {
 
             int sewagePaid = remaining - waterPaid;
 
-            RollDay(ref finance, m_Common.GetDay());
+            RollDay(ref finance, m_Common.GetCalendarDay());
 
             finance[FinanceType.Electricity] += electricityPaid;
             finance[FinanceType.Water] += waterPaid;

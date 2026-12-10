@@ -4,6 +4,7 @@ using Game;
 using Game.Buildings;
 using Game.Prefabs;
 using Game.SceneFlow;
+using Game.Simulation;
 using Game.Triggers;
 using Game.UI;
 using System;
@@ -12,6 +13,9 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
 using UnityEngine;
+using Game.Common;
+using BitulaMod.SmallCity;
+using Game.Citizens;
 
 namespace BitulaMod.Systems
 {
@@ -32,7 +36,11 @@ namespace BitulaMod.Systems
         private readonly Dictionary<Entity, EventInfo> m_LastEvent = new();
         private readonly Dictionary<Entity, Dictionary<CustomEventType, MessageInfo>> m_Events = new();
         private ComponentLookup<PropertyRenter> m_PropertyRenters;
-        
+        private SimulationSystem m_SimulationSystem;
+        private EntityQuery m_TimeDataQuery;
+        private SCInfo<SCSleepInfo> m_SleepInfo;
+        private readonly Dictionary<Entity, uint> m_LastDay = new();
+
 
         protected override void OnCreate() {
             base.OnCreate();
@@ -45,6 +53,9 @@ namespace BitulaMod.Systems
             m_CustomEventQueue = new NativeQueue<CustomEvent>(Allocator.Persistent);
             m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();
             m_PropertyRenters = SystemAPI.GetComponentLookup<PropertyRenter>(true);
+            m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
+            m_TimeDataQuery = GetEntityQuery(ComponentType.ReadOnly<TimeData>());
+            m_SleepInfo = SCInfo<SCSleepInfo>.Create(ref CheckedStateRef);
 
             foreach (CustomEventType type in Enum.GetValues(typeof(CustomEventType))) {
                 if (type == CustomEventType.None)
@@ -91,24 +102,22 @@ namespace BitulaMod.Systems
             m_ProducerDependency = JobHandle.CombineDependencies(m_ProducerDependency, jobHandle);
         }
 
-        protected override void OnUpdate() {
+        protected override void OnUpdate() {                       
             if (m_CustomEventQueue.IsEmpty())
                 return;
 
             if (!m_ProducerDependency.IsCompleted)
             {
-                Mod.log.Info("LifePath sender: producer still running");
                 return;
             }
             m_PropertyRenters.Update(this);
+            m_SleepInfo.Update(ref CheckedStateRef);
 
             m_ProducerDependency.Complete();
 
-            int count = 0;
-
             while (m_CustomEventQueue.TryDequeue(out CustomEvent cevent))
             {
-                count++;
+                ResetMessagesOnNewDay(cevent.m_Citizen);
                 SendCitizenEvent(cevent);
             }
 
@@ -209,6 +218,22 @@ namespace BitulaMod.Systems
 
             watcherType = default;
             return false;
+        }
+
+        private void ResetMessagesOnNewDay(Entity citizen) {
+            if (!EntityManager.HasComponent<Citizen>(citizen) || m_TimeDataQuery.IsEmptyIgnoreFilter)
+                return;
+
+            TimeData data = TimeData.GetSingleton(m_TimeDataQuery);
+            uint day = m_SleepInfo.Get().GetDay(m_SimulationSystem.frameIndex, citizen, data);
+
+            if (m_LastDay.TryGetValue(citizen, out uint lastDay) && lastDay == day)
+                return;
+
+            m_LastDay[citizen] = day;
+
+            m_Events.Remove(citizen);
+            m_LastEvent.Remove(citizen);
         }
     }
 }

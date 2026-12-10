@@ -108,7 +108,7 @@ namespace BitulaMod.SmallCity {
             return m_NormalLeisure && IsSmallCityBehaviour(citizen);
         }
 
-        public bool DoLeisure(Entity citizen, uint simulationFrame) {
+        public bool DoLeisure(Entity citizen, uint simulationFrame) {            
             if (!UsesNormalLeisure(citizen))
                 return true;
 
@@ -244,10 +244,10 @@ namespace BitulaMod.SmallCity {
 
         public void SetLeisureStart(Entity citizen, Entity destination) {
             if (m_Common.IsSmallCityBehaviour(citizen) && m_NormalLeisure) {
-                uint startFrame = m_Common.GetSimulationFrame();
+                uint startFrame = m_Common.GetCalendarDay();
                 CmpLeisureStart component = new CmpLeisureStart {
                     m_StartFrame = startFrame,
-                    m_EndFrame = LeisureEndFrame(m_Common.GetCitizenData(citizen), m_Common.GetLastPossibleFrame(citizen), startFrame),
+                    m_EndFrame = LeisureEndFrame(citizen, m_Common.GetLastPossibleFrame(citizen), startFrame),
                     m_StartMoney = m_Household.Get().GetMoney(citizen)
                 };
 
@@ -271,7 +271,7 @@ namespace BitulaMod.SmallCity {
                 return;
 
             m_Common.AddCmp(citizen, new CmpLeisureAttempts {
-                m_Day = m_Common.GetSimulationFrame() / 262144u,
+                m_Day = m_Common.GetDay(citizen),
                 m_TryCount = 0,
                 m_Active = true
             });
@@ -332,16 +332,16 @@ namespace BitulaMod.SmallCity {
         }
 
         public uint LeisureEndFrame(Entity citizen, uint lastPossibleFrame) {
-            Citizen citizenData = m_Common.GetCitizenData(citizen);
+            
             uint startFrame = GetLeisureStartFrame(citizen);
-            return LeisureEndFrame(citizenData, lastPossibleFrame, startFrame);
+            return LeisureEndFrame(citizen, lastPossibleFrame, startFrame);
         }
-        public uint LeisureEndFrame(Citizen citizenData, uint lastPossibleFrame, uint startFrame) {
+        public uint LeisureEndFrame(Entity citizen, uint lastPossibleFrame, uint startFrame) {
             if (startFrame == 0 || lastPossibleFrame <= startFrame)
                 return 0;
 
-            uint day = m_Common.GetDay(startFrame);
-
+            uint day = m_Common.GetDay(startFrame, citizen);
+            Citizen citizenData = m_Common.GetCitizenData(citizen);
             float percent = Unity.Mathematics.Random.CreateFromIndex(
                 (uint)citizenData.m_PseudoRandom + 30000u + day
             ).NextFloat(m_LeisureIntervalMin / 100f, (m_LeisureIntervalMax - DesireLengthPercentReduction(citizenData)) / 100f);
@@ -396,7 +396,7 @@ namespace BitulaMod.SmallCity {
 
             Citizen citizenData = m_Common.GetCitizenData(citizen);
 
-            uint day = m_Common.GetDay(leisureStart.m_StartFrame);
+            uint day = m_Common.GetDay(leisureStart.m_StartFrame, citizen);
 
             float percent = Unity.Mathematics.Random.CreateFromIndex(
                 (uint)citizenData.m_PseudoRandom + 40000u + day
@@ -414,7 +414,7 @@ namespace BitulaMod.SmallCity {
             if (!m_Common.IsSmallCityBehaviour(citizen) || !m_NormalLeisure)
                 return;
 
-            uint day = m_Common.GetSimulationFrame() / 262144u;
+            uint day = m_Common.GetDay(citizen);
 
             CmpLeisureAttempts attempts = m_LeisureAttempts.HasComponent(citizen)
                 ? m_LeisureAttempts[citizen]
@@ -442,7 +442,7 @@ namespace BitulaMod.SmallCity {
                 return;
 
             m_Common.AddCmp(citizen, new CmpLeisureAttempts {
-                m_Day = m_Common.GetSimulationFrame() / 262144u,
+                m_Day = m_Common.GetDay(citizen),
                 m_TryCount = 0
             });
         }
@@ -451,7 +451,7 @@ namespace BitulaMod.SmallCity {
             if (!m_NormalLeisure || !m_Common.IsSmallCityBehaviour(citizen))
                 return false;
 
-            uint day = m_Common.GetSimulationFrame() / 262144u;
+            uint day = m_Common.GetCalendarDay();
 
             return m_LeisureAttempts.TryGetComponent(citizen, out CmpLeisureAttempts attempts)
                 && attempts.m_Day == day

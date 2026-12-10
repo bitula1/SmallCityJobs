@@ -51,6 +51,7 @@ namespace BitulaMod.SmallCity {
         private SCInfo<SCShoppingInfo> m_ShoppingInfo;
         private SCInfo<SCLeisureInfo> m_LeisureInfo;
         private SCInfo<SCTravelInfo> m_TravelInfo;
+        private SCInfo<SCSleepInfo> m_SleepInfo;
         private EntityQuery m_TimeDataQuery;
 
 
@@ -88,10 +89,11 @@ namespace BitulaMod.SmallCity {
                 m_Students = state.GetComponentLookup<Game.Citizens.Student>(true), m_EconomyParameters = state.GetEntityQuery(
                     ComponentType.ReadOnly<EconomyParameterData>()).GetSingleton<EconomyParameterData>(),
                 m_NormalizedTime = state.World.GetOrCreateSystemManaged<TimeSystem>().normalizedTime,
+                m_TimeDataQuery = state.GetEntityQuery(ComponentType.ReadOnly<TimeData>()),
                 m_ShoppingInfo = SCInfo<SCShoppingInfo>.Create(ref state),
                 m_LeisureInfo = SCInfo<SCLeisureInfo>.Create(ref state),
                 m_TravelInfo = SCInfo<SCTravelInfo>.Create(ref state),
-                m_TimeDataQuery = state.GetEntityQuery(ComponentType.ReadOnly<TimeData>())
+                m_SleepInfo = SCInfo<SCSleepInfo>.Create(ref state),
             };
         }
 
@@ -108,6 +110,7 @@ namespace BitulaMod.SmallCity {
             m_ShoppingInfo.Update(ref state);
             m_LeisureInfo.Update(ref state);
             m_TravelInfo.Update(ref state);
+            m_SleepInfo.Update(ref state);
 
             m_SimulationFrame =
                 state.World.GetOrCreateSystemManaged<SimulationSystem>().frameIndex;
@@ -130,11 +133,20 @@ namespace BitulaMod.SmallCity {
             return citizen != Entity.Null && m_SmallCitySearch.HasComponent(citizen);
         }
 
-        public uint GetDay() {
-            return GetDay(GetSimulationFrame());
+        public uint GetDay(Entity citizen) {
+            return GetDay(GetSimulationFrame(), citizen);
         }
 
-        public uint GetDay(uint frame) {
+        public uint GetDay(uint frame, Entity citizen) {
+            TimeData data = TimeData.GetSingleton(m_TimeDataQuery);
+            return m_SleepInfo.Get().GetDay(frame, citizen, data);
+        }
+
+        public uint GetCalendarDay() {
+            return GetCalendarDay(GetSimulationFrame());
+        }
+
+        public uint GetCalendarDay(uint frame) {
             TimeData data = TimeData.GetSingleton(m_TimeDataQuery);
             return (uint)TimeSystem.GetDay(frame, data);
         }
@@ -205,9 +217,7 @@ namespace BitulaMod.SmallCity {
             bool isWorker = m_Workers.TryGetComponent(citizen, out Worker worker);
             bool isStudent = m_Students.TryGetComponent(citizen, out Game.Citizens.Student student);
             Citizen citizenData = GetCitizenData(citizen);
-            float2 sleepTime = CitizenBehaviorSystem.GetSleepTime(
-                citizen, citizenData, ref m_EconomyParameters,
-                isWorker, worker, isStudent, student);
+            float2 sleepTime = m_SleepInfo.Get().GetSleepTime(citizen);
 
             float timeLeft = GetTimeLeftUntilInterval(sleepTime);
 

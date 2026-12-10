@@ -114,7 +114,7 @@ namespace BitulaMod.SmallCity {
                 return false;
 
             if (resource == Resource.NoResource) {
-                uint day = m_Common.GetSimulationFrame() / 262144u;
+                uint day = m_Common.GetDay(citizen);
 
                 bool hasFailedAttempts =
                     m_ShoppingAttempts.TryGetComponent(citizen, out var attempts) &&
@@ -150,7 +150,7 @@ namespace BitulaMod.SmallCity {
                 return;
 
             m_Common.AddCmp(citizen, new CmpShoppingAttempts {
-                m_Day = m_Common.GetSimulationFrame() / 262144u,
+                m_Day = m_Common.GetDay(citizen),
                 m_TryCount = 0,
                 m_Active = true
             });
@@ -208,7 +208,7 @@ namespace BitulaMod.SmallCity {
             if (!m_Common.IsSmallCityBehaviour(citizen) || !m_NormalShopping)
                 return;
 
-            uint day = m_Common.GetSimulationFrame() / 262144u;
+            uint day = m_Common.GetDay(citizen);
 
             CmpShoppingAttempts attempts = m_ShoppingAttempts.HasComponent(citizen)
                 ? m_ShoppingAttempts[citizen]
@@ -263,7 +263,7 @@ namespace BitulaMod.SmallCity {
                 return;
 
             m_Common.AddCmp(citizen, new CmpShoppingAttempts {
-                m_Day = m_Common.GetSimulationFrame() / 262144u,
+                m_Day = m_Common.GetDay(citizen),
                 m_TryCount = 0
             });
         }
@@ -283,7 +283,7 @@ namespace BitulaMod.SmallCity {
                 return false;
 
             CmpShoppingAttempts attempts = m_ShoppingAttempts[citizen];
-            uint day = m_Common.GetSimulationFrame() / 262144u;
+            uint day = m_Common.GetDay(citizen);
 
             bool ended = attempts.m_Day == day &&
              attempts.m_TryCount >= m_ShoppingMaxFailedAttempts;
@@ -314,7 +314,7 @@ namespace BitulaMod.SmallCity {
             if (startFrame == 0 || lastPossibleFrame <= startFrame)
                 return 0;
             Citizen citizenData = m_Common.GetCitizenData(citizen);
-            uint day = m_Common.GetDay(startFrame);
+            uint day = m_Common.GetDay(startFrame, citizen);
 
             float percent = Unity.Mathematics.Random.CreateFromIndex(
                 (uint)citizenData.m_PseudoRandom + 30000u + day
