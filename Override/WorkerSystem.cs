@@ -289,7 +289,8 @@ namespace BitulaMod.Override {
 										m_Purpose = Purpose.GoingToWork,
 										m_Priority = 128
 									});
-								}
+                                    m_SmallCityJobs.Get().PrintGoingToWork(entity);
+                                }
 							}
 							else
 							{

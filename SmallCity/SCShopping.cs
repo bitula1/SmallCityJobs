@@ -114,6 +114,18 @@ namespace BitulaMod.SmallCity {
                 return false;
 
             if (resource == Resource.NoResource) {
+                if (IsNormalShopping(citizen) && m_ShoppingInfo.Get().IsAttemptActive(citizen)) {
+                    if (m_Household.Get().HasHouseholdResources(citizen)) {
+                        CancelShoppingAttempts(citizen, CustomEventType.ShoppingAlreadyDone);
+                        return false;
+                    }
+
+                    if (m_Household.Get().TryGetSpendableMoney(citizen, out int money) &&
+                        money < BitulaMod.Override.HouseholdBehaviorSystem.kMinimumShoppingMoney) {
+                        CancelShoppingAttempts(citizen, CustomEventType.ShoppingInsufficientFunds);
+                        return false;
+                    }
+                }
                 uint day = m_Common.GetDay(citizen);
 
                 bool hasFailedAttempts =
@@ -121,7 +133,8 @@ namespace BitulaMod.SmallCity {
                     attempts.m_Day == day &&
                     attempts.m_TryCount > 0;
 
-                if (!hasFailedAttempts) {
+                if (!hasFailedAttempts && m_Household.Get().HasHouseholdResources(citizen)) {
+                    SetAttemptActive(citizen, false);
                     m_Common.SetHint(EventHint.SendThenWatchEvent);
                     m_Common.SetEventToWatch(CustomEventType.StartShopResource);
                     m_Common.Send(citizen, CustomEventType.NoShoppingNeed);
@@ -132,11 +145,37 @@ namespace BitulaMod.SmallCity {
 
             SetAttemptActive(citizen, true);
 
-            m_Common.AddParameter(EconomyUtils.GetNameFixed(resource));
+            m_Common.SetEventToWatch(CustomEventType.NoConvenienceFoodShop);
+            m_Common.SetEventToWatch(CustomEventType.NoFurnitureShop);
+            m_Common.SetEventToWatch(CustomEventType.NoVehiclesShop);
+            m_Common.SetEventToWatch(CustomEventType.NoPetrochemicalsShop);
+            m_Common.SetEventToWatch(CustomEventType.NoOreShop);
+            m_Common.SetEventToWatch(CustomEventType.NoPlasticsShop);
+            m_Common.SetEventToWatch(CustomEventType.NoElectronicsShop);
+            m_Common.SetEventToWatch(CustomEventType.NoSoftwareShop);
+            m_Common.SetEventToWatch(CustomEventType.NoChemicalsShop);
+            m_Common.SetEventToWatch(CustomEventType.NoPharmaceuticalsShop);
+            m_Common.SetEventToWatch(CustomEventType.NoBeveragesShop);
+            m_Common.SetEventToWatch(CustomEventType.NoTextilesShop);
+            m_Common.SetEventToWatch(CustomEventType.NoTelecomShop);
+            m_Common.SetEventToWatch(CustomEventType.NoFinancialShop);
+            m_Common.SetEventToWatch(CustomEventType.NoMediaShop);
+            m_Common.SetEventToWatch(CustomEventType.ShopDoesNotExist);
+            m_Common.SetEventToWatch(CustomEventType.ShopNoResource);
+            m_Common.SetEventToWatch(CustomEventType.ShopNoPath);
+            m_Common.SetEventToWatch(CustomEventType.ShopDestinationUnavailable);
+            m_Common.SetEventToWatch(CustomEventType.ShopNoMoney);
+            m_Common.SetHint(EventHint.CounterWatchEvent);
+            m_Common.SetHint(EventHint.DirectPreviousMessage);
             m_Common.SetWatchHint(EventHint.WatchEvent);
             m_Common.Send(citizen, CustomEventType.StartShopResource);
-            
+
             return true;
+        }
+
+        private void CancelShoppingAttempts(Entity citizen, CustomEventType eventType) {
+            ResetAttempts(citizen);
+            m_Common.Send(citizen, eventType);
         }
 
         public void SetAttemptActive(Entity citizen, bool active) {
@@ -233,29 +272,79 @@ namespace BitulaMod.SmallCity {
 
         public void SetShoppingAttempts(Entity citizen, bool isShopOnline, bool hasAffordableAmount) {
             if (!hasAffordableAmount) {
-                m_Common.Send(citizen, CustomEventType.ShopNoMoney);
-                SetShoppingAttempts(citizen);
+                SetShoppingAttempts(citizen, CustomEventType.ShopNoMoney);
             } else if (isShopOnline) {
                 m_Common.Send(citizen, CustomEventType.ShopOnline);
             }
         }
 
-        public void SetShoppingAttempts(Entity citizen, bool staleDestination) {
+        public void SetShoppingAttempts(Entity citizen, Resource resource, bool staleDestination) {
+            CustomEventType eventType;
 
-            if (!IsShopFound(citizen))
-                m_Common.Send(citizen, CustomEventType.ShopDoesNotExist);
-            else if (!IsShopResourceFound(citizen))
-                m_Common.Send(citizen, CustomEventType.ShopNoResource);
+            if (!IsShopFound(citizen)) {
+                switch (resource) {
+                    case Resource.ConvenienceFood:
+                        eventType = CustomEventType.NoConvenienceFoodShop;
+                        break;
+                    case Resource.Furniture:
+                        eventType = CustomEventType.NoFurnitureShop;
+                        break;
+                    case Resource.Vehicles:
+                        eventType = CustomEventType.NoVehiclesShop;
+                        break;
+                    case Resource.Petrochemicals:
+                        eventType = CustomEventType.NoPetrochemicalsShop;
+                        break;
+                    case Resource.Ore:
+                        eventType = CustomEventType.NoOreShop;
+                        break;
+                    case Resource.Plastics:
+                        eventType = CustomEventType.NoPlasticsShop;
+                        break;
+                    case Resource.Electronics:
+                        eventType = CustomEventType.NoElectronicsShop;
+                        break;
+                    case Resource.Software:
+                        eventType = CustomEventType.NoSoftwareShop;
+                        break;
+                    case Resource.Chemicals:
+                        eventType = CustomEventType.NoChemicalsShop;
+                        break;
+                    case Resource.Pharmaceuticals:
+                        eventType = CustomEventType.NoPharmaceuticalsShop;
+                        break;
+                    case Resource.Beverages:
+                        eventType = CustomEventType.NoBeveragesShop;
+                        break;
+                    case Resource.Textiles:
+                        eventType = CustomEventType.NoTextilesShop;
+                        break;
+                    case Resource.Telecom:
+                        eventType = CustomEventType.NoTelecomShop;
+                        break;
+                    case Resource.Financial:
+                        eventType = CustomEventType.NoFinancialShop;
+                        break;
+                    case Resource.Media:
+                        eventType = CustomEventType.NoMediaShop;
+                        break;
+                    default:
+                        eventType = CustomEventType.ShopDoesNotExist;
+                        break;
+                }
+            } else if (!IsShopResourceFound(citizen))
+                eventType = CustomEventType.ShopNoResource;
             else if (staleDestination)
-                m_Common.Send(citizen, CustomEventType.ShopDestinationUnavailable);
+                eventType = CustomEventType.ShopDestinationUnavailable;
             else
-                m_Common.Send(citizen, CustomEventType.ShopNoPath);
-            SetShoppingAttempts(citizen);
+                eventType = CustomEventType.ShopNoPath;
+
+            SetShoppingAttempts(citizen, eventType);
         }
 
         public void SetShoppingAttempts(Entity citizen, CustomEventType eventType) {
+            PrintShoppingFailure(citizen, eventType);
             SetShoppingAttempts(citizen);
-            m_Common.Send(citizen, eventType);
         }
 
         public void ResetAttempts(Entity citizen) {
@@ -390,29 +479,21 @@ namespace BitulaMod.SmallCity {
             shopping.m_PurchaseMade = true;
             m_Common.SetCmp(citizen, shopping);
 
-        }
+        }        
 
         public void PrintShoppingIssue(Entity citizen, bool isVirtualResource, bool isTripSuppressed, bool hasAffordableAmount) {
             bool physicalVirtual = isVirtualResource && BuyVirtualGoodsPhysically(citizen);
+
             if (!hasAffordableAmount)
-                m_Common.Send(citizen, CustomEventType.ShopNoMoney);
+                PrintShoppingFailure(citizen, CustomEventType.ShopNoMoney);
             else if ((isVirtualResource || isTripSuppressed) && !physicalVirtual)
                 m_Common.Send(citizen, CustomEventType.ShopOnline);
         }
 
-        public void PrintNoShoppingPath(Entity citizen, bool staleDestination = false) {
-            if (!IsShopFound(citizen))
-                m_Common.Send(citizen, CustomEventType.ShopDoesNotExist);
-            else if (!IsShopResourceFound(citizen))
-                m_Common.Send(citizen, CustomEventType.ShopNoResource);
-            else if (staleDestination)
-                m_Common.Send(citizen, CustomEventType.ShopDestinationUnavailable);
-            else
-                m_Common.Send(citizen, CustomEventType.ShopNoPath);
-        }
+
 
         public void PrintShopDestinationUnavailable(Entity citizen) {
-            m_Common.Send(citizen, CustomEventType.ShopDestinationUnavailable);
+            PrintShoppingFailure(citizen, CustomEventType.ShopDestinationUnavailable);
         }
 
         public Entity PrintResourceBought(Entity household, Entity seller, Resource resource, int amount, int moneySpent) {
@@ -453,6 +534,12 @@ namespace BitulaMod.SmallCity {
         public void PrintShoppingDebug(Entity citizen, FixedString512Bytes message) {
             m_Common.AddParameter(message);
             m_Common.Send(citizen, CustomEventType.DebugMessage);
+        }
+
+        private void PrintShoppingFailure(Entity citizen, CustomEventType eventType) {
+            m_Common.SetWatchHint(EventHint.CounterWatchEvent);
+            m_Common.SetHint(EventHint.CanRepeat);
+            m_Common.Send(citizen, eventType);
         }
 
         public void Update(ref SystemState state) {

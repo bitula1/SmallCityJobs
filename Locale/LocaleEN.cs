@@ -47,6 +47,7 @@ namespace BitulaMod.Locale {
             indexCounts["BitulaMod.LIFEPATH_PromotedJob"] = 1;
             indexCounts["BitulaMod.LIFEPATH_CloserJobUnemployed"] = 1;
             indexCounts["BitulaMod.LIFEPATH_CloserJobEmployed"] = 1;
+            indexCounts["BitulaMod.LIFEPATH_GoingToWork"] = 3;
 
             var dictionary = new Dictionary<string, string> {
                 { m_Setting.GetSettingsLocaleID(), "Village Life" },
@@ -115,6 +116,9 @@ namespace BitulaMod.Locale {
                 { "BitulaMod.LIFEPATH_NoSuitableSwitch:0", "There are other suitable positions available, but none would be a better or closer job." },
                 { "BitulaMod.LIFEPATH_FoundCloserJob:0", "I found a job closer to home than my current workplace." },
                 { "BitulaMod.LIFEPATH_PromotedJob:0", "I was promoted to a better position at my workplace." },
+                { "BitulaMod.LIFEPATH_GoingToWork:0", "Another working day awaits. Better get moving!" },
+                { "BitulaMod.LIFEPATH_GoingToWork:1", "Time to earn my keep. Those bills aren't going to pay themselves." },
+                { "BitulaMod.LIFEPATH_GoingToWork:2", "A little more free time would have been nice, but duty calls!" },
             };
 
             if (m_Setting.VillageProgression)

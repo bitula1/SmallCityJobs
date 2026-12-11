@@ -912,12 +912,12 @@ namespace BitulaMod.Override {
 									{
 										this.IncrementOutcome(ResourceBuyerSystem.BuyerOutcome.CitizenPathfindFailed);
 										this.RecordCitizenPathfindFailure(entity, resourceBuyer.m_ResourceNeeded);
-                                        m_SmallCityShopping.Get().SetShoppingAttempts(entity, false);
+                                        m_SmallCityShopping.Get().SetShoppingAttempts(entity, resourceBuyer.m_ResourceNeeded, false);
                                     }
 									else
 									{
 										this.IncrementOutcome(ResourceBuyerSystem.BuyerOutcome.CitizenStaleDestination);
-                                        m_SmallCityShopping.Get().SetShoppingAttempts(entity, destination != Entity.Null);
+                                        m_SmallCityShopping.Get().SetShoppingAttempts(entity, resourceBuyer.m_ResourceNeeded, destination != Entity.Null);
                                     }
 								}
 								else

@@ -1,4 +1,5 @@
-﻿using Game.Citizens;
+﻿using Game.Buildings;
+using Game.Citizens;
 using Game.Economy;
 using Game.Prefabs;
 using Game.UI.InGame;
@@ -16,6 +17,14 @@ namespace BitulaMod.SmallCity {
         [ReadOnly]
         private BufferLookup<Game.Economy.Resources> m_Resources;
         private CitizenHappinessParameterData m_HappinessParameters;
+        [ReadOnly]
+        private ComponentLookup<PropertyRenter> m_PropertyRenters;
+        [ReadOnly]
+        private BufferLookup<Renter> m_Renters;
+        [ReadOnly]
+        private ComponentLookup<ConsumptionData> m_ConsumptionDatas;
+        [ReadOnly]
+        private ComponentLookup<PrefabRef> m_PrefabRefs;
 
         public SCHouseholdInfo Create(ref SystemState state) {
             var happinessQuery = state.GetEntityQuery(ComponentType.ReadOnly<CitizenHappinessParameterData>());
@@ -25,6 +34,10 @@ namespace BitulaMod.SmallCity {
                 m_HouseholdCitizens = state.GetBufferLookup<HouseholdCitizen>(true),
                 m_Resources = state.GetBufferLookup<Game.Economy.Resources>(true),
                 m_HappinessParameters = happinessQuery.GetSingleton<CitizenHappinessParameterData>(),
+                m_PropertyRenters = state.GetComponentLookup<PropertyRenter>(true),
+                m_Renters = state.GetBufferLookup<Renter>(true),
+                m_ConsumptionDatas = state.GetComponentLookup<ConsumptionData>(true),
+                m_PrefabRefs = state.GetComponentLookup<PrefabRef>(true)
             };
         }
 
@@ -62,13 +75,37 @@ namespace BitulaMod.SmallCity {
 
             return true;
         }
+        public bool HasHouseholdResources(Entity citizen) {
+            return TryGetHousehold(citizen, out Entity household) &&
+                   m_Households.TryGetComponent(household, out Household data) &&
+                   data.m_Resources > 0;
+        }
 
+        public bool TryGetSpendableMoney(Entity citizen, out int money) {
+            money = 0;
+
+            if (!TryGetHousehold(citizen, out Entity household) ||
+                !m_Households.TryGetComponent(household, out Household data) ||
+                !m_Resources.TryGetBuffer(household, out var resources) ||
+                !m_PropertyRenters.TryGetComponent(household, out PropertyRenter propertyRenter))
+                return false;
+
+            money = EconomyUtils.GetHouseholdSpendableMoney(
+                data, resources, ref m_Renters, ref m_ConsumptionDatas,
+                ref m_PrefabRefs, propertyRenter);
+
+            return true;
+        }
 
         public void Update(ref SystemState state) {
             m_HouseholdMembers.Update(ref state);
             m_HouseholdCitizens.Update(ref state);
             m_Resources.Update(ref state);
             m_Households.Update(ref state);
+            m_PropertyRenters.Update(ref state);
+            m_Renters.Update(ref state);
+            m_ConsumptionDatas.Update(ref state);
+            m_PrefabRefs.Update(ref state);
         }
     }
 }

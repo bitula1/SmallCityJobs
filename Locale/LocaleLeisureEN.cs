@@ -22,13 +22,14 @@ namespace BitulaMod.Locale {
             indexCounts["BitulaMod.LIFEPATH_NoEntertainment"] = 3;
             indexCounts["BitulaMod.LIFEPATH_NoCommercial"] = 3;
             indexCounts["BitulaMod.LIFEPATH_NoCityBeach"] = 3;
-            indexCounts["BitulaMod.LIFEPATH_ServiceFull"] = 1;
             indexCounts["BitulaMod.LIFEPATH_FoundLeisureAt"] = 1;
             indexCounts["BitulaMod.LIFEPATH_LeisureNoPath"] = 1;
             indexCounts["BitulaMod.LIFEPATH_LeisureTryEnd"] = 3;
             indexCounts["BitulaMod.LIFEPATH_NoZoo"] = 3;
             indexCounts["BitulaMod.LIFEPATH_NoAmusementPark"] = 3;
             indexCounts["BitulaMod.LIFEPATH_NoNatureReserve"] = 3;
+            indexCounts["BitulaMod.LIFEPATH_ServiceFull"] = 3;
+            indexCounts["BitulaMod.LIFEPATH_LeisureNoResource"] = 3;
 
             return new Dictionary<string, string> {
                 { m_Setting.GetOptionTabLocaleID("LeisureSeeking"), "Leisure Seeking" },
@@ -73,7 +74,12 @@ namespace BitulaMod.Locale {
                 { "BitulaMod.LIFEPATH_NoCityBeach:0", "I wanted to spend some time by the water, but there wasn't a suitable beach to go to." },
                 { "BitulaMod.LIFEPATH_NoCityBeach:1", "I felt like relaxing at the beach, but I couldn't find anywhere to do it." },
                 { "BitulaMod.LIFEPATH_NoCityBeach:2", "I was ready for sand, sun, and a little escape, but there was nowhere to put down a towel." },
-                { "BitulaMod.LIFEPATH_ServiceFull:0", "I found a place I wanted to visit, but it was already full." },
+                { "BitulaMod.LIFEPATH_ServiceFull:0", "Just my luck! The place wasn't accepting any more visitors." },
+                { "BitulaMod.LIFEPATH_ServiceFull:1", "I was looking forward to a little outing, but they couldn't accommodate me today." },
+                { "BitulaMod.LIFEPATH_ServiceFull:2", "Maybe they're renovating, maybe they're fully booked. Either way, my plans will have to wait." },
+                { "BitulaMod.LIFEPATH_LeisureNoResource:0", "I found just the place I was looking for, but they had run short of supplies." },
+                { "BitulaMod.LIFEPATH_LeisureNoResource:1", "The doors were open, but apparently there wasn't much left on offer." },
+                { "BitulaMod.LIFEPATH_LeisureNoResource:2", "I was ready to treat myself, but it looks like they need a delivery before I can." },
                 { "BitulaMod.LIFEPATH_FoundLeisureAt:0", "I found a place I wanted to visit. Let's go to {LINK_1}." },
                 { "BitulaMod.LIFEPATH_LeisureNoPath:0", "I couldn't find a place I could reach in time." },
                 { "BitulaMod.LIFEPATH_LeisureTryEnd:0", "I tried to find something fun to do. At this point, doing nothing is starting to sound pretty good." },

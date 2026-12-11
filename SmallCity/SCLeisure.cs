@@ -27,6 +27,8 @@ namespace BitulaMod.SmallCity {
         private ComponentLookup<CmpAvailableProviderFound> m_AvailableProviderFound;
         private ComponentLookup<CmpLeisureAttempts> m_LeisureAttempts;
         private ComponentLookup<CmpLeisureStart> m_LeisureStarts;
+        private ComponentLookup<CmpLeisureProviderFull> m_LeisureProviderFull;
+        private ComponentLookup<CmpLeisureProviderNoResource> m_LeisureProviderNoResource;
 
         public SCCommon Common {
             get => m_Common;
@@ -52,6 +54,8 @@ namespace BitulaMod.SmallCity {
                 m_AvailableProviderFound = state.GetComponentLookup<CmpAvailableProviderFound>(true),
                 m_LeisureStarts = state.GetComponentLookup<CmpLeisureStart>(true),
                 m_LeisureAttempts = state.GetComponentLookup<CmpLeisureAttempts>(true),
+                m_LeisureProviderFull = state.GetComponentLookup<CmpLeisureProviderFull>(true),
+                m_LeisureProviderNoResource = state.GetComponentLookup<CmpLeisureProviderNoResource>(true),
                 m_Household = SCInfo<SCHouseholdInfo>.Create(ref state),
                 m_LeisureInfo = SCInfo<SCLeisureInfo>.Create(ref state),
                 m_Company = SCInfo<SCCompanyInfo>.Create(ref state)
@@ -108,7 +112,7 @@ namespace BitulaMod.SmallCity {
             return m_NormalLeisure && IsSmallCityBehaviour(citizen);
         }
 
-        public bool DoLeisure(Entity citizen, uint simulationFrame) {            
+        public bool DoLeisure(Entity citizen, uint simulationFrame) {
             if (!UsesNormalLeisure(citizen))
                 return true;
 
@@ -135,6 +139,7 @@ namespace BitulaMod.SmallCity {
                     m_Common.SetEventToWatch(CustomEventType.NoCityBeach);
                     m_Common.SetEventToWatch(CustomEventType.NoLeisureProvider);
                     m_Common.SetEventToWatch(CustomEventType.ServiceFull);
+                    m_Common.SetEventToWatch(CustomEventType.LeisureNoResource);
                     m_Common.SetEventToWatch(CustomEventType.LeisureNoPath);
                     m_Common.SetEventToWatch(CustomEventType.NoZoo);
                     m_Common.SetEventToWatch(CustomEventType.NoAmusementPark);
@@ -175,12 +180,18 @@ namespace BitulaMod.SmallCity {
             if (desired == LeisureType.Count)
                 return false;
             m_Common.SetWatchHint(EventHint.CounterWatchEvent);
-            m_Common.SetHint(EventHint.CanRepeat);
+            m_Common.SetHint(EventHint.CanRepeat);            
+
             if (GetDesiredProviderFound(citizen)) {
-                if (!GetAvailableProviderFound(citizen))
-                    m_Common.Send(citizen, CustomEventType.ServiceFull);
-                else
+                if (GetAvailableProviderFound(citizen))
                     m_Common.Send(citizen, CustomEventType.LeisureNoPath);
+                else if (GetProviderFull(citizen))
+                    m_Common.Send(citizen, CustomEventType.ServiceFull);
+                else if (GetProviderNoResource(citizen))
+                    m_Common.Send(citizen, CustomEventType.LeisureNoResource);
+                else
+                    m_Common.Send(citizen, CustomEventType.NoLeisureProvider);
+
                 return true;
             }
 
@@ -244,7 +255,7 @@ namespace BitulaMod.SmallCity {
 
         public void SetLeisureStart(Entity citizen, Entity destination) {
             if (m_Common.IsSmallCityBehaviour(citizen) && m_NormalLeisure) {
-                uint startFrame = m_Common.GetCalendarDay();
+                uint startFrame = m_Common.GetSimulationFrame();
                 CmpLeisureStart component = new CmpLeisureStart {
                     m_StartFrame = startFrame,
                     m_EndFrame = LeisureEndFrame(citizen, m_Common.GetLastPossibleFrame(citizen), startFrame),
@@ -289,6 +300,27 @@ namespace BitulaMod.SmallCity {
                 return 0;
 
             return m_LeisureStarts[citizen].m_EndFrame;
+        }
+
+        public void ResetProviderRejections(Entity citizen) {
+            m_Common.AddCmp(citizen, new CmpLeisureProviderFull { m_Value = false });
+            m_Common.AddCmp(citizen, new CmpLeisureProviderNoResource { m_Value = false });
+        }
+
+        public void SetProviderFull(Entity citizen) {
+            m_Common.AddCmp(citizen, new CmpLeisureProviderFull { m_Value = true });
+        }
+
+        public void SetProviderNoResource(Entity citizen) {
+            m_Common.AddCmp(citizen, new CmpLeisureProviderNoResource { m_Value = true });
+        }
+
+        public bool GetProviderFull(Entity citizen) {
+            return m_LeisureProviderFull.TryGetComponent(citizen, out var component) && component.m_Value;
+        }
+
+        public bool GetProviderNoResource(Entity citizen) {
+            return m_LeisureProviderNoResource.TryGetComponent(citizen, out var component) && component.m_Value;
         }
 
         public void SetDesiredProviderFound(Entity citizen) {
@@ -451,7 +483,7 @@ namespace BitulaMod.SmallCity {
             if (!m_NormalLeisure || !m_Common.IsSmallCityBehaviour(citizen))
                 return false;
 
-            uint day = m_Common.GetCalendarDay();
+            uint day = m_Common.GetDay(citizen);
 
             return m_LeisureAttempts.TryGetComponent(citizen, out CmpLeisureAttempts attempts)
                 && attempts.m_Day == day

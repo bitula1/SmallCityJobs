@@ -1281,10 +1281,11 @@ namespace BitulaMod.Override
 					}
 				}
 				else
-				{
+				{                    
                     m_SmallCityLeisure.Get().CreateDesiredProviderFound(citizen);
                     m_SmallCityLeisure.Get().CreateAvailableProviderFound(citizen);
-					this.m_CommandBuffer.AddComponent(chunkIndex, citizen, in this.m_PathfindTypes);
+                    m_SmallCityLeisure.Get().ResetProviderRejections(citizen);
+                    this.m_CommandBuffer.AddComponent(chunkIndex, citizen, in this.m_PathfindTypes);
 					this.m_CommandBuffer.SetComponent<PathInformation>(chunkIndex, citizen, new PathInformation
 					{
 						m_State = PathFlags.Pending
@@ -1306,7 +1307,9 @@ namespace BitulaMod.Override
 					float num2;
 					float num3;
 					float leisureMaxCost = this.m_TripPriorityParameters.GetLeisureMaxCost(citizenData, pathfindWeights.time, num, flag2, out num2, out num3);
-					PathfindParameters pathfindParameters = new PathfindParameters
+                    if (m_SmallCityLeisure.Get().UsesNormalLeisure(citizen))
+                        leisureMaxCost = num2;
+                    PathfindParameters pathfindParameters = new PathfindParameters
 					{
 						m_MaxSpeed = 277.77777f,
 						m_WalkSpeed = humanData.m_WalkSpeed,

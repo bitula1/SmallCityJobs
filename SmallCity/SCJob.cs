@@ -442,5 +442,9 @@ namespace BitulaMod.SmallCity {
             m_Common.AddParameter(num);
             m_Common.Send(citizenEntity, CustomEventType.StartedLookingForAnotherJob);
         }
+
+        public void PrintGoingToWork(Entity citizen) {
+            m_Common.Send(citizen, CustomEventType.GoingToWork);
+        }
     }
 }

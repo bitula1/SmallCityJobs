@@ -153,6 +153,9 @@ namespace BitulaMod {
                                         this.Tally(ref fixedList64Bytes, CitizenPathfindSetup.LeisureTargetRejection.AmenityRules, flag, entity2, ref leisureCandidate);
                                     } else {
                                         if (value != leisureProviderData.m_LeisureType) {
+                                            if (m_SmallCityLeisure.Get().UsesNormalLeisure(entity2))
+                                                goto IL_0838;
+
                                             num7 += wrongLeisureTypePenalty;
                                             leisureCandidate.m_WrongTypePenalty = wrongLeisureTypePenalty;
                                         }
@@ -179,6 +182,8 @@ namespace BitulaMod {
                                             float serviceAvailability = LeisureUtils.GetServiceAvailability(entity4, prefab, nativeArray2[k].m_ServiceAvailable, ref this.m_IndustrialProcessDatas, ref this.m_Resources);
                                             leisureCandidate.m_Stored = (int)serviceAvailability;
                                             if (serviceAvailability <= 0f || serviceAvailability < nativeArray6[k]) {
+                                                if (value == leisureProviderData.m_LeisureType)
+                                                    m_SmallCityLeisure.Get().SetProviderNoResource(entity2);
                                                 this.Tally(ref fixedList64Bytes, CitizenPathfindSetup.LeisureTargetRejection.NotEnoughService, flag, entity2, ref leisureCandidate);
                                                 goto IL_0838;
                                             }
@@ -190,6 +195,8 @@ namespace BitulaMod {
                                         leisureCandidate.m_Occupancy = num11;
                                         if (num11 != -1f) {
                                             if (num11 >= this.m_LeisurePathfindParameters.m_CapacityHardCapMultiplier) {
+                                                if (value == leisureProviderData.m_LeisureType)
+                                                    m_SmallCityLeisure.Get().SetProviderFull(entity2);
                                                 this.Tally(ref fixedList64Bytes, CitizenPathfindSetup.LeisureTargetRejection.Full, flag, entity2, ref leisureCandidate);
                                                 goto IL_0838;
                                             }
