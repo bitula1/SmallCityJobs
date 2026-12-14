@@ -28,6 +28,10 @@ namespace BitulaMod.SmallCity {
             };
         }
 
+        public void PrintGoingToSleep(Entity citizen) {
+            m_Common.Send(citizen, CustomEventType.GoingToSleep);
+        }
+
         public float2 GetSleepTime(Entity citizenEntity) {
             Citizen citizen = m_Common.GetCitizenData(citizenEntity);
             bool isWorker = m_WorkerInfo.Get().isEmployed(citizenEntity);

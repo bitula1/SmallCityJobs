@@ -96,6 +96,7 @@ namespace BitulaMod
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Citizens.CompanyInitializeSystem>().Enabled = false;
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.BuyingCompanySystem>().Enabled = false;
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.ProcessingCompanySystem>().Enabled = false;
+            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Simulation.ExtractorCompanySystem>().Enabled = false;
 
 
             updateSystem.UpdateAt<CitizenFindJobSystem>(SystemUpdatePhase.GameSimulation);
@@ -116,6 +117,7 @@ namespace BitulaMod
             updateSystem.UpdateAt<DeliveryTruckAISystem.Actions>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<BuyingCompanySystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<ProcessingCompanySystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<ExtractorCompanySystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<ResourcesInitializeSystem>(SystemUpdatePhase.Modification5);
             updateSystem.UpdateAt<BitulaMod.Override.CompanyInitializeSystem>(SystemUpdatePhase.Modification5);
         }

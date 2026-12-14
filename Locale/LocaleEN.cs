@@ -48,6 +48,7 @@ namespace BitulaMod.Locale {
             indexCounts["BitulaMod.LIFEPATH_CloserJobUnemployed"] = 1;
             indexCounts["BitulaMod.LIFEPATH_CloserJobEmployed"] = 1;
             indexCounts["BitulaMod.LIFEPATH_GoingToWork"] = 3;
+            indexCounts["BitulaMod.LIFEPATH_GoingToSleep"] = 3;
 
             var dictionary = new Dictionary<string, string> {
                 { m_Setting.GetSettingsLocaleID(), "Village Life" },
@@ -119,6 +120,9 @@ namespace BitulaMod.Locale {
                 { "BitulaMod.LIFEPATH_GoingToWork:0", "Another working day awaits. Better get moving!" },
                 { "BitulaMod.LIFEPATH_GoingToWork:1", "Time to earn my keep. Those bills aren't going to pay themselves." },
                 { "BitulaMod.LIFEPATH_GoingToWork:2", "A little more free time would have been nice, but duty calls!" },
+                { "BitulaMod.LIFEPATH_GoingToSleep:0", "That's enough adventure for one day. My pillow is calling!" },
+                { "BitulaMod.LIFEPATH_GoingToSleep:1", "Time to close my eyes and let tomorrow's problems wait." },
+                { "BitulaMod.LIFEPATH_GoingToSleep:2", "Even the busiest citizen needs to recharge. Good night, little city!" },
             };
 
             if (m_Setting.VillageProgression)

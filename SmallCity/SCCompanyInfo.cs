@@ -31,6 +31,18 @@ namespace BitulaMod.SmallCity {
         private ComponentLookup<WorkProvider> m_WorkProviders;
         [ReadOnly]
         private ComponentLookup<ServiceCompanyData> m_ServiceCompanyDatas;
+        [ReadOnly]
+        private ComponentLookup<Game.Companies.ProcessingCompany> m_ProcessingCompanies;
+        [ReadOnly]
+        private ComponentLookup<Game.Companies.ExtractorCompany> m_ExtractorCompanies;
+        [ReadOnly]
+        private ComponentLookup<Game.Companies.StorageCompany> m_StorageCompanies;
+        [ReadOnly]
+        private ComponentLookup<OfficeProperty> m_OfficeProperties;
+        [ReadOnly]
+        private ComponentLookup<Game.Objects.Attached> m_Attached;
+        [ReadOnly]
+        private BufferLookup<InstalledUpgrade> m_InstalledUpgrades;
 
         private bool m_RealisticStorage;
         private const int kFullStorageWorkers = 15;
@@ -45,7 +57,13 @@ namespace BitulaMod.SmallCity {
                 m_Buildings = state.GetComponentLookup<BuildingData>(true),
                 m_RealisticStorage = Mod.Settings.RealisticStorage,
                 m_WorkProviders = state.GetComponentLookup<WorkProvider>(true),
-                m_ServiceCompanyDatas = state.GetComponentLookup<ServiceCompanyData>(true)
+                m_ServiceCompanyDatas = state.GetComponentLookup<ServiceCompanyData>(true),
+                m_ProcessingCompanies = state.GetComponentLookup<Game.Companies.ProcessingCompany>(true),
+                m_ExtractorCompanies = state.GetComponentLookup<Game.Companies.ExtractorCompany>(true),
+                m_StorageCompanies = state.GetComponentLookup<Game.Companies.StorageCompany>(true),
+                m_OfficeProperties = state.GetComponentLookup<OfficeProperty>(true),
+                m_Attached = state.GetComponentLookup<Game.Objects.Attached>(true),
+                m_InstalledUpgrades = state.GetBufferLookup<InstalledUpgrade>(true)
             };
         }
 
@@ -58,7 +76,26 @@ namespace BitulaMod.SmallCity {
             m_Buildings.Update(ref state);
             m_WorkProviders.Update(ref state);
             m_ServiceCompanyDatas.Update(ref state);
+            m_ProcessingCompanies.Update(ref state);
+            m_ExtractorCompanies.Update(ref state);
+            m_StorageCompanies.Update(ref state);
+            m_OfficeProperties.Update(ref state);
+            m_Attached.Update(ref state);
+            m_InstalledUpgrades.Update(ref state);
             m_RealisticStorage = Mod.Settings.RealisticStorage;
+        }
+
+        public bool UsesRealisticStorage(Entity company) {
+            if (!m_RealisticStorage || m_StorageCompanies.HasComponent(company))
+                return false;
+
+            if (m_PropertyRenters.TryGetComponent(company, out PropertyRenter renter) &&
+                m_OfficeProperties.HasComponent(renter.m_Property))
+                return false;
+
+            return IsCommercial(company) ||
+                   m_ProcessingCompanies.HasComponent(company) ||
+                   m_ExtractorCompanies.HasComponent(company);
         }
 
         public bool IsCommercial(Entity company) {
@@ -81,11 +118,23 @@ namespace BitulaMod.SmallCity {
                 !m_StorageLimits.TryGetComponent(prefab.m_Prefab, out StorageLimitData storageLimit))
                 return int.MaxValue;
 
+            if (m_ExtractorCompanies.HasComponent(company) &&
+                m_PropertyRenters.TryGetComponent(company, out PropertyRenter renter) &&
+                m_Attached.TryGetComponent(renter.m_Property, out var attached) &&
+                m_InstalledUpgrades.HasBuffer(attached.m_Parent) &&
+                UpgradeUtils.TryGetCombinedComponent<StorageLimitData>(
+                    attached.m_Parent, out var additionalStorage,
+                    ref m_Prefabs, ref m_StorageLimits, ref m_InstalledUpgrades)) {
+
+                storageLimit.m_Limit += additionalStorage.m_Limit;
+            }
+
             return GetAdjustedStorageLimit(company, storageLimit.m_Limit);
         }
 
         public int GetAdjustedStorageLimit(Entity company, int vanillaLimit) {
-            if (!m_RealisticStorage || !IsCommercial(company) ||
+            if (!UsesRealisticStorage(company) ||
+                vanillaLimit == int.MaxValue ||
                 !m_WorkProviders.TryGetComponent(company, out WorkProvider workProvider))
                 return vanillaLimit;
 

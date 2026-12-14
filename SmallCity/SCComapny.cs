@@ -37,7 +37,7 @@ namespace BitulaMod.SmallCity {
         }
         
         public void ClampStorage(Entity company, DynamicBuffer<Resources> resources, ResourcePrefabs resourcePrefabs, ref ComponentLookup<ResourceData> resourceDatas) {
-            if (!m_RealisticStorage || !m_CompanyInfo.Get().IsCommercial(company))
+            if (!m_CompanyInfo.Get().UsesRealisticStorage(company))
                 return;
 
             int limit = m_CompanyInfo.Get().GetStorageLimit(company);
@@ -96,6 +96,33 @@ namespace BitulaMod.SmallCity {
                 return productionPerDay;
 
             return (int)math.round(productionPerDay * ((float)m_MinimumProductionWorkers / workerCount));
+        }
+
+        public bool CanExport(int transportCost, int transportableAmount, int workerCount, IndustrialProcessData process, int vanillaStorageLimit, int adjustedStorageLimit) {
+            if (transportableAmount <= 0)
+                return false;
+
+            const float vanillaUnitCost = 0.03f;
+
+            if (!m_RealisticStorage || workerCount >= 20)
+                return (float)transportCost / transportableAmount < vanillaUnitCost;
+
+            float vanillaMinimum = transportCost / vanillaUnitCost;
+            float ratio = math.saturate((workerCount - 5f) / 15f);
+            float minimumAmount = math.lerp(math.min(500f, vanillaMinimum), vanillaMinimum, ratio);
+
+            if (adjustedStorageLimit < vanillaStorageLimit) {
+                int resourceCount = process.m_Input2.m_Resource != Resource.NoResource ? 2 : 1;
+
+                if (process.m_Output.m_Resource != process.m_Input1.m_Resource)
+                    resourceCount++;
+
+                int outputStorageLimit = adjustedStorageLimit / resourceCount;
+
+                minimumAmount = math.max(1f, math.min(minimumAmount, outputStorageLimit * 0.75f));
+            }
+
+            return transportableAmount >= minimumAmount;
         }
     }
 }

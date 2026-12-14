@@ -64,6 +64,7 @@
         GoingToWork = 159,
         ShoppingAlreadyDone = 160,
         ShoppingInsufficientFunds = 161,
+        GoingToSleep = 162,
         DebugMessage = 200,
     }
 }

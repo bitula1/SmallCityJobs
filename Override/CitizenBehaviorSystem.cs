@@ -295,7 +295,8 @@ namespace BitulaMod.Override {
 			citizenAITickJob.m_SmallCityJobs = SmallCity<SCJob>.Create(ref base.CheckedStateRef, citizenAITickJob.m_CommandBuffer);
 			citizenAITickJob.m_SmallCityLeisure = SmallCity<SCLeisure>.Create(ref base.CheckedStateRef, citizenAITickJob.m_CommandBuffer);
 			citizenAITickJob.m_SmallCityShopping = SmallCity<SCShopping>.Create(ref base.CheckedStateRef, citizenAITickJob.m_CommandBuffer);
-			CitizenBehaviorSystem.CitizenAITickJob citizenAITickJob2 = citizenAITickJob;
+            citizenAITickJob.m_SmallCitySleep = SmallCity<SCSleep>.Create(ref base.CheckedStateRef);
+            CitizenBehaviorSystem.CitizenAITickJob citizenAITickJob2 = citizenAITickJob;
 			JobHandle jobHandle5 = citizenAITickJob2.ScheduleParallelByRef(this.m_CitizenQuery, JobHandle.CombineDependencies(JobUtils.CombineDependencies(this.m_CarReserveWriters, base.Dependency, jobHandle2, jobHandle3, jobHandle4), jobHandle, this.m_SeekDeps));
 			SmallCity<SCLeisure>.AddProducer(ref base.CheckedStateRef, jobHandle5);
 			citizenAITickJob2.m_OutsideConnectionEntities.Dispose(jobHandle5);
@@ -621,7 +622,8 @@ namespace BitulaMod.Override {
 		[BurstCompile]
 		private struct CitizenAITickJob : IJobChunk
 		{
-			private bool CheckSleep(int index, Entity entity, ref Citizen citizen, Entity currentBuilding, Entity home, DynamicBuffer<TripNeeded> trips, ref EconomyParameterData economyParameters, bool isWorker, Worker worker, bool isStudent, Game.Citizens.Student student, bool isCarKeeper, Entity carEntity)
+            public SmallCity<SCSleep> m_SmallCitySleep;
+            private bool CheckSleep(int index, Entity entity, ref Citizen citizen, Entity currentBuilding, Entity home, DynamicBuffer<TripNeeded> trips, ref EconomyParameterData economyParameters, bool isWorker, Worker worker, bool isStudent, Game.Citizens.Student student, bool isCarKeeper, Entity carEntity)
 			{
 				if (home != Entity.Null && CitizenBehaviorSystem.IsSleepTime(entity, citizen, ref economyParameters, this.m_NormalizedTime, isWorker, worker, isStudent, student))
 				{
@@ -640,7 +642,8 @@ namespace BitulaMod.Override {
 							m_Purpose = Game.Citizens.Purpose.Sleeping
 						});
 						this.m_SleepQueue.Enqueue(entity);
-						this.ReleaseCar(index, entity, isCarKeeper, carEntity, home);
+                        m_SmallCitySleep.Get().PrintGoingToSleep(entity);
+                        this.ReleaseCar(index, entity, isCarKeeper, carEntity, home);
 					}
 					else
 					{

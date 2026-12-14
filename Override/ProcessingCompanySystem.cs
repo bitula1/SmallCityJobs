@@ -324,7 +324,8 @@ namespace BitulaMod.Override {
 						DynamicBuffer<Game.Economy.Resources> dynamicBuffer3 = bufferAccessor[i];
 						IndustrialProcessData industrialProcessData = this.m_IndustrialProcessDatas[prefab];
 						StorageLimitData storageLimitData = this.m_Limits[prefab];
-						float num = 1f;
+                        m_SmallCityCompany.Get().AdjustStorage(entity, ref storageLimitData.m_Limit, out _, out _);
+                        float num = 1f;
 						bool flag3 = false;
 						DynamicBuffer<Efficiency> dynamicBuffer4;
 						if (this.m_BuildingEfficiencies.TryGetBuffer(property, out dynamicBuffer4))
@@ -432,9 +433,9 @@ namespace BitulaMod.Override {
 							{
 								DeliveryTruckSelectItem deliveryTruckSelectItem;
 								this.m_DeliveryTruckSelectData.TrySelectItem(ref random, output.m_Resource, num11, out deliveryTruckSelectItem);
-								if ((float)deliveryTruckSelectItem.m_Cost / (float)math.min(num11, deliveryTruckSelectItem.m_Capacity) < 0.03f)
-								{
-									this.m_CommandBuffer.AddComponent<ResourceExporter>(unfilteredChunkIndex, entity, new ResourceExporter
+                                if (m_SmallCityCompany.Get().CanExport(deliveryTruckSelectItem.m_Cost, math.min(num11, deliveryTruckSelectItem.m_Capacity), bufferAccessor2[i].Length, 
+									industrialProcessData, this.m_Limits[prefab].m_Limit, storageLimitData.m_Limit)) {
+                                    this.m_CommandBuffer.AddComponent<ResourceExporter>(unfilteredChunkIndex, entity, new ResourceExporter
 									{
 										m_Resource = output.m_Resource,
 										m_Amount = math.max(0, math.min(deliveryTruckSelectItem.m_Capacity, num11))
